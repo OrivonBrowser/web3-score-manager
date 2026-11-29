@@ -1,25 +1,26 @@
 {
   "subject": "website",
   "ids": [
-    "cid:bafybeig45aqpm4lzjmxkafiujwma6kpniiseuzec65em7hvbumsnsuc2eu"
+    "cid:bafybeig45aqpm4lzjmxkafiujwma6kpniiseuzec65em7hvbumsnsuc2eu",
+    "cid:bafybeihpp42mftlkagtvxkcf6aiahfqkx5e2zmonzl4o44huatpbep2itu"
   ],
   "names": [
     "webhash.eth"
   ],
   "name": "WebHash",
-  "evaluated": "2026-10-05",
+  "evaluated": "2026-11-29",
   "trustlessity": {
     "level": 3,
     "privacy": false
   },
-  "summary": "WebHash's website. Its source is public (no licence file) and it runs no third-party code, which is Level 3. It is not Level 4: when it opens it loads Google Fonts and fetches a testimonials widget's settings from Senja.",
+  "summary": "WebHash's website, rebuilt as plain HTML, CSS and unminified scripts that ship with their own build sources. It is open source (no licence file) and runs no third-party code, which is Level 3. It is not Level 4: when it opens it loads fonts from Fontshare and Google Fonts, which are centralized hosts nothing checks.",
   "connections": [
     {
-      "name": "Google Fonts and wapi.senja.io",
+      "name": "Fontshare and Google Fonts",
       "trustlessity": {
         "level": 1
       },
-      "note": "Fetched when the page opens."
+      "note": "Font stylesheets fetched when the page opens, with no integrity hash. They are styles only, not scripts."
     }
   ],
   "evidence": [
