@@ -6,19 +6,20 @@
     "cid:bafybeiciu3rv2foptl4rpiurlz7fdaxi4mp3ubyducabqnb67vydwvj4c4",
     "cid:bafybeid6wstlql7r2rlnzigjhfavfhbmgfa4k3ejzb67lh5z2ul4qtdzem",
     "cid:bafybeih5oksjibiybbsczjbn2pwjwrplboqjjlsjbksbzdrkaabb3njf5u",
-    "cid:bafybeidthbjilss237oogcsqpaffqr32wxvpszuz3i4gcw4qqotvvcg6za"
+    "cid:bafybeidthbjilss237oogcsqpaffqr32wxvpszuz3i4gcw4qqotvvcg6za",
+    "cid:bafybeid22mbv3yyeb4zmjndy7cfbe2s3cbt6ng556ieroimmia6ba3muze"
   ],
   "names": [
     "dromos.eth"
   ],
   "name": "Dromos Labs",
-  "version": "v0.0.30",
-  "evaluated": "2026-11-10",
+  "version": "v0.0.31",
+  "evaluated": "2026-11-30",
   "trustlessity": {
     "level": 2,
     "privacy": false
   },
-  "summary": "The corporate site of Dromos Labs, a Vite build with minified scripts and no source maps. No public repository for the site was found (the organisation publishes only contract repositories), so there is no public source and it stays at Level 2. It makes no request beyond its own files when it opens. Its PFP generator now looks up X profile pictures on a Dromos server (Level 1).",
+  "summary": "The corporate site of Dromos Labs, a Vite build with minified scripts and no source maps. No public repository for the site was found (the organisation publishes only contract repositories), so there is no public source and it stays at Level 2. It makes no request beyond its own files when it opens. Its PFP generator looks up X profile pictures on a Dromos server (Level 1).",
   "operations": [
     {
       "name": "Read the corporate pages",
