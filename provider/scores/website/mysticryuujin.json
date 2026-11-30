@@ -1,13 +1,14 @@
 {
   "subject": "website",
   "ids": [
-    "cid:bafybeieloefe5xrvk5cdl6qf366ksv3x52y4o2n3pokpkb66yq3q5j7mty"
+    "cid:bafybeieloefe5xrvk5cdl6qf366ksv3x52y4o2n3pokpkb66yq3q5j7mty",
+    "cid:bafybeieskn5naaookcu64rkz2ubt7n577iha3wbujbi5we5xvlqacbljd4"
   ],
   "names": [
     "mysticryuujin.eth"
   ],
   "name": "Chase Wright",
-  "evaluated": "2026-10-18",
+  "evaluated": "2026-11-30",
   "trustlessity": {
     "level": 4,
     "privacy": true
