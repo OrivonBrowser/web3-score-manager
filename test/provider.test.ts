@@ -28,7 +28,7 @@ test("the compiled buckets carry the names of the evaluations that list them", (
     }
   }
   const webtorrent = attila.evaluations.find(({ file }) => file.endsWith("webtorrent.json"));
-  assert.deepEqual(webtorrent?.evaluation.names, ["webtorrent.orivonstack.eth"]);
+  assert.deepEqual(webtorrent?.evaluation.names, ["webtorrent.orivon.eth", "webtorrent.orivonstack.eth"]);
 });
 
 // Level 3 starts with public source (provider/README.md): a judge who cannot point at it has

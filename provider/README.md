@@ -162,7 +162,9 @@ address learns only that they use the network, never what they reach or publish.
 1. **Identify the build.** For a `.eth` site, resolve the name to its root CID and file it as a
    base32 CIDv1 (`cid:bafy...`): that is the identifier Orivon looks up. List in `names` every name
    that serves the judged build, and only those: a score counts at the names listed, so a name that
-   serves other content is left out. A site on IPFS served at a DNS host lists `ipns://<host>` when
+   serves other content is left out. Orivon's own sites list both `<label>.orivon.eth` and the
+   `<label>.orivonstack.eth` they were served at before; each new `<label>.orivon.eth` is listed
+   as soon as it serves a judged build. A site on IPFS served at a DNS host lists `ipns://<host>` when
    that host's DNSLink names the build; a name no resolver confirms stays unlisted, and the content
    then counts only at its own `ipfs://` address. A name that points at Swarm is filed by the CID of
    its Swarm root (`cid:bah5...`), the root its feed points at today when it has one. When the name

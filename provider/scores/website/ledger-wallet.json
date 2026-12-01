@@ -5,7 +5,7 @@
     "cid:bafybeiesj5wjp2qkpd7iuni3agza52oh6sbmwvxstcjxhup3g6jex7ixcu",
     "cid:bah5acgzapgad5yn4c6r42xylmurbuakcemt2zu5hllb7srox6dwe6fov5xva"
   ],
-  "names": ["ledgerwallet.orivonstack.eth"],
+  "names": ["ledgerwallet.orivon.eth", "ledgerwallet.orivonstack.eth"],
   "name": "Ledger Wallet",
   "version": "4.26.1.1",
   "evaluated": "2026-11-09",
