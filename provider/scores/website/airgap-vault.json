@@ -9,7 +9,7 @@
     "cid:bafybeieimduou27zal3expulbw2jrtg7vmnekpg67r5lqtvccl7vy4sjau",
     "cid:bah5acgzajkigfrdrdzaxque5dplykrblsxsw6k6nfkmiwuv36vu64lctpw3a"
   ],
-  "names": ["airgapvault.orivonstack.eth"],
+  "names": ["airgapvault.orivon.eth", "airgapvault.orivonstack.eth"],
   "name": "AirGap Vault",
   "version": "3.35.0",
   "evaluated": "2026-10-21",
