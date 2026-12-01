@@ -42,6 +42,7 @@ Every command takes `--dir <path>` (default `./provider`) and `--help`.
 | `check` | Validates the provider and every evaluation. Exit code 1 and the error list on failure |
 | `ids <static-dir> [--integrations]` | Prints the Orivon bundle hash of a built app, or with `--integrations` the identifier of each integration the app declares (see below) |
 | `moved [--resolver https://{name}.limo/] [--dnslink-resolver <url>]` | Asks what each watched name serves now and lists every name whose build no evaluation judges. Exit code 1 when one moved, or when no name could be resolved |
+| `declared-names [--gateway https://ipfs.io/ipfs/{cid}/] [--resolver https://{name}.limo/] [--dnslink-resolver <url>]` | For each website evaluation that lists names, reads `.well-known/orivon.json` of its newest judged build and lists the names it declares that the evaluation does not list: each one the watch would add (it resolves to that build), skip (it serves another build, or does not resolve) or hold for the owner (it reads as a word Orivon draws itself). Writes nothing |
 | `build [--out dist]` | Validates, then writes the static site |
 | `serve [--port 7860] [--host 127.0.0.1]` | Builds into a temporary directory and serves it, GET and HEAD only |
 
@@ -89,7 +90,7 @@ a `security` level (1 to 4, with an optional `note`) and a `mark`, the id of one
 Another subject refuses all three. An integration evaluation is on the website scale and lists no names, operations or
 connections: it is judged as a whole.
 
-A website evaluation may add `names`, 1 to 8 names that serve the judged build. It is published
+A website evaluation may add `names`, 1 to 16 names that serve the judged build (the 16 a build's manifest can declare: its `domain` and 15 `otherDomains`). It is published
 with the entry. Orivon counts the judged level of a page whose content is one of `ids` when it is
 shown at one of these names or at its own `ipfs://` address; at any other name it shows the level
 it observed instead. A name is one of three forms: a lowercase ASCII host name (an ENS name or a
@@ -109,6 +110,13 @@ are listed as unresolved. A `--resolver` other than the default is asked for eve
 that points at Swarm sends no root, so it is listed as unresolved and never opens the issue. The
 repository's Watched names workflow runs it every day and keeps one issue open while any name has
 moved. GitHub stops a scheduled workflow in a repository with no activity for 60 days.
+
+A judged build can say which other names serve it: its `.well-known/orivon.json` names its home in `domain` and, in
+`otherDomains`, at most 15 more ENS names or DNS hosts in URL host spelling. That is the site's own claim, so a name is listed
+only after it is resolved as above and serves the judged build: the watch does this when it judges a build (watch/README.md),
+and `declared-names` shows what it would add to each evaluation now. An ENS name is listed as it is and a DNS host as
+`ipns://<host>`. A name that reads as a word Orivon draws itself (`src/reserved-words.ts`, the rule a mark's label is held to) is
+never added by the watch alone: its judgement waits for the owner.
 
 Unknown fields are errors in source files, which catches typos. The built site contains only the
 standard's fields, and `names` is one of them. Identifiers are canonicalised: `sha256:` is

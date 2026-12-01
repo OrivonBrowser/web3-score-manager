@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { compileProvider, ValidationFailure, writeSite } from "./build.ts";
+import { DEFAULT_GATEWAY, declaredNamesReport, gatewayManifest } from "./declared-backfill.ts";
 import { integrationIds } from "./integration-ids.ts";
 import { addEvaluation, initProvider, listEvaluations, newEvaluation, newMarks, readBundleHash, removeEvaluation } from "./manage.ts";
 import { DEFAULT_DNSLINK_RESOLVER, DEFAULT_RESOLVER, checkNames, gatewayResolver, report } from "./moved.ts";
@@ -123,6 +124,28 @@ const COMMANDS: Record<string, Command> = {
       const { text, failed } = report(await checkNames(loaded.evaluations, gatewayResolver(resolver, fetch, undefined, dnslink)));
       io.out(text);
       return failed ? 1 : 0;
+    },
+  },
+  "declared-names": {
+    usage: "declared-names [--dir d] [--gateway https://ipfs.io/ipfs/{cid}/] [--resolver https://{name}.limo/] [--dnslink-resolver https://cloudflare-dns.com/dns-query]",
+    summary: "list, for each website evaluation that lists names, the names its newest judged build declares in .well-known/orivon.json that it does not list yet, and whether the watch would add each",
+    options: {
+      dir: DIR,
+      gateway: { type: "string", default: DEFAULT_GATEWAY },
+      resolver: { type: "string", default: DEFAULT_RESOLVER },
+      "dnslink-resolver": { type: "string", default: process.env.DNSLINK_RESOLVER ?? DEFAULT_DNSLINK_RESOLVER },
+    },
+    async run(v, _p, io) {
+      const gateway = str(v.gateway)!;
+      if (!gateway.includes("{cid}")) throw new UserError("--gateway must contain {cid}");
+      const resolver = str(v.resolver)!;
+      if (!resolver.includes("{name}")) throw new UserError("--resolver must contain {name}");
+      const dnslink = str(v["dnslink-resolver"])!;
+      if (!URL.canParse(dnslink)) throw new UserError("--dnslink-resolver must be a URL");
+      const loaded = loadProvider(str(v.dir)!);
+      if (loaded.issues.length > 0) throw new ValidationFailure(loaded.issues);
+      io.out(await declaredNamesReport(loaded.evaluations, gatewayResolver(resolver, fetch, undefined, dnslink), gatewayManifest(gateway)));
+      return 0;
     },
   },
   ids: {

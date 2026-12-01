@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadProvider, readJson } from "../src/source.ts";
 import type { LoadedEvaluation } from "../src/source.ts";
+import { describePlan, holdReasons } from "../src/declared-names.ts";
 import { checkNames, gatewayResolver } from "../src/moved.ts";
 import type { NameState } from "../src/moved.ts";
 import type { SourceEvaluation } from "../src/types.ts";
@@ -11,6 +12,7 @@ import { validateSource } from "../src/validate.ts";
 import { loadConfig, secretsOf } from "./config.ts";
 import type { Config } from "./config.ts";
 import { buildFacts, loadBuildRecord, renderFactsMd, saveBuildRecord } from "./facts.ts";
+import { declaredNamesOf } from "./declared-names.ts";
 import { readRegularFile } from "./fsutil.ts";
 import { commitEvaluation, headSha, pushBranch, pushMain, resetToOrigin, syncClone } from "./git.ts";
 import { openPullRequest } from "./github.ts";
@@ -212,15 +214,22 @@ async function judgeGroup(config: Config, group: Group, secrets: string[], now: 
 
   const merged = mergeEvaluation(old, verdict, cid, today);
   const target = startsNewFile(old, group.id) ? newEvaluationFile(group.file, existsSync) : group.file;
-  const decision = decide(old, merged, verdict, probe);
+  // The names the build declares join the evaluation when each resolves to this build; one that reads as a reserved word waits for the owner.
+  const declared = verdict.renders
+    ? await declaredNamesOf(siteDir, old.names ?? [], group.id, gatewayResolver(config.resolver, fetch, undefined, config.dnslinkResolver))
+    : undefined;
+  if (declared !== undefined && declared.added.length > 0) merged.names = declared.names;
+  const decision = decide(old, merged, verdict, probe, declared === undefined ? [] : holdReasons(declared));
   if (decision.action === "reject") {
     return { kind: "rejected", group, reason: `${decision.reasons.join("; ")}${verdict.changes ? `. ${clip(verdict.changes, 300)}` : ""}` };
   }
 
   const subject = `Judge ${names}'s new build ${cid.slice(0, 12)}…`;
+  const nameLines = declared === undefined ? [] : describePlan(declared).map((line) => withoutSecrets(line, secrets));
   const body = [
     `Level ${old.trustlessity.level} -> ${merged.trustlessity.level}${merged.trustlessity.privacy ? " with privacy" : ""}.`,
     ...(decision.action === "hold" ? ["", `Held for review: ${decision.reasons.join("; ")}.`] : []),
+    ...(nameLines.length > 0 ? ["", "Names the build declares, read by the watch:", ...nameLines.map((line) => `- ${line}`)] : []),
     "",
     `Judged by the Attila watch with ${config.model}.`,
   ].join("\n");
@@ -237,6 +246,7 @@ async function judgeGroup(config: Config, group: Group, secrets: string[], now: 
     costUsd: judged.costUsd,
     turns: judged.turns,
     dryRun: config.dryRun,
+    nameLines,
   };
   const result: Result = { kind: "done", group, message, levelBefore: old.trustlessity.level, levelAfter: merged.trustlessity.level };
   if (decision.action === "apply") {

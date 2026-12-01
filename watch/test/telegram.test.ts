@@ -87,6 +87,18 @@ test("a hold shows the reasons and the pull request link instead of the live lin
   assert.ok(!text.includes("Live in Orivon"));
 });
 
+test("the names the build declares get a block: each added and each skipped, with the reason, and nothing when it declared none", () => {
+  const lines = ["added latest.orivon.eth", "added web3.app.eth, held for you: it reads as the reserved word web3", "skipped moved.orivon.eth: serves another build (bafybeidyp3v…)", "skipped x.eth: could not be resolved: <b>x.eth answered 404"];
+  const text = formatJudged(judged({ nameLines: lines }));
+  assert.match(text, /<b>🏷 Names the build declares<\/b>/);
+  assert.match(text, /• added latest\.orivon\.eth/);
+  assert.match(text, /• added web3\.app\.eth, held for you: it reads as the reserved word web3/);
+  assert.match(text, /• skipped moved\.orivon\.eth: serves another build \(bafybeidyp3v…\)/);
+  assert.ok(text.includes("• skipped x.eth: could not be resolved: &lt;b&gt;x.eth answered 404"), "what a name server sent is escaped");
+  assert.ok(!formatJudged(judged({ nameLines: [] })).includes("Names the build declares"));
+  assert.ok(!formatJudged(judged()).includes("Names the build declares"));
+});
+
 test("concerns get a block, and dry runs say so", () => {
   const verdict = validateVerdict(goodVerdict({ concerns: "A comment addressed the judge." })).verdict!;
   const text = formatJudged(judged({ verdict, dryRun: true, publishedCid: undefined }));

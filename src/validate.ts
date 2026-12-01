@@ -13,6 +13,9 @@ const IPNS_KEY = /^k51[0-9a-z]{50,70}$/;
 
 const IPNS_SCHEME = "ipns://";
 
+/** The most names an evaluation lists: the 16 hosts a manifest can declare, its `domain` and 15 in `otherDomains`. */
+export const MAX_NAMES = 16;
+
 /** A name an evaluation may list: a host name, `ipns://<k51 key>` or `ipns://<DNSLink host>`. */
 export function isWatchedName(name: string): boolean {
   if (name.startsWith(IPNS_SCHEME)) {
@@ -147,7 +150,7 @@ function parts(c: Collector, value: unknown, subject: Subject, path: string): Pa
 function watchedNames(c: Collector, value: unknown, subject: Subject | undefined): string[] | undefined {
   if (value === undefined) return undefined;
   if (subject !== undefined && subject !== "website") return void c.add("names", "allowed only on a website evaluation");
-  if (!Array.isArray(value) || value.length < 1 || value.length > 8) return void c.add("names", "must be an array of 1 to 8 names");
+  if (!Array.isArray(value) || value.length < 1 || value.length > MAX_NAMES) return void c.add("names", `must be an array of 1 to ${MAX_NAMES} names`);
   const out: string[] = [];
   value.forEach((item, i) => {
     if (typeof item !== "string" || !isWatchedName(item)) {
