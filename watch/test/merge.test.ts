@@ -127,6 +127,20 @@ test("decide: reject when it did not render", () => {
   assert.equal(decide(o, mergeEvaluation(o, v, NEW, "2026-10-21"), v, quiet).action, "reject");
 });
 
+test("decide: a declared name that reads as a reserved word holds a judgement that would have gone to main, and never rescues a rejected one", () => {
+  const o = old();
+  const v = verdict({ level: 2 });
+  const merged = mergeEvaluation(o, v, NEW, "2026-10-21");
+  const reason = "the build declares web3.reality.eth, which reads as the reserved word web3";
+  assert.deepEqual(decide(o, merged, v, quiet, []), { action: "apply", reasons: [] });
+  assert.deepEqual(decide(o, merged, v, quiet, [reason]), { action: "hold", reasons: [reason] });
+  const rise = verdict({ level: 4 });
+  assert.deepEqual(decide(o, mergeEvaluation(o, rise, NEW, "2026-10-21"), rise, quiet, [reason]).reasons.at(-1), reason);
+  assert.equal(decide(o, mergeEvaluation(o, rise, NEW, "2026-10-21"), rise, quiet, [reason]).reasons.length, 2, "the other reasons stay");
+  const none = verdict({ renders: false });
+  assert.equal(decide(o, mergeEvaluation(o, none, NEW, "2026-10-21"), none, quiet, [reason]).action, "reject");
+});
+
 test("decide: hold for a level rise, privacy gained, a suspected injection, third-party code at Level 3+", () => {
   const o = old({ trustlessity: { level: 2, privacy: false } });
   const up = verdict({ level: 3 });

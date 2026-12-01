@@ -162,9 +162,15 @@ address learns only that they use the network, never what they reach or publish.
 1. **Identify the build.** For a `.eth` site, resolve the name to its root CID and file it as a
    base32 CIDv1 (`cid:bafy...`): that is the identifier Orivon looks up. List in `names` every name
    that serves the judged build, and only those: a score counts at the names listed, so a name that
-   serves other content is left out. Orivon's own sites list both `<label>.orivon.eth` and the
+   serves other content is left out. An evaluation lists at most 16 names. Orivon's own sites list both `<label>.orivon.eth` and the
    `<label>.orivonstack.eth` they were served at before; each new `<label>.orivon.eth` is listed
-   as soon as it serves a judged build. A site on IPFS served at a DNS host lists `ipns://<host>` when
+   as soon as it serves a judged build. The build's `.well-known/orivon.json` names the home in `domain` and
+   up to 15 other ENS names or DNS hosts that serve the same content in `otherDomains`. That is the site's
+   own claim: list one only after you resolve it and it serves the judged build, never on the manifest's
+   word, and a name that serves other content stays out. The watch does this each time it judges a build
+   (`node src/cli.ts declared-names` shows what it would add now), and it leaves a name that reads as a
+   word Orivon draws itself (`Web3`, `Warning`, with lookalike letters; `src/reserved-words.ts`) for the owner
+   to accept. A site on IPFS served at a DNS host lists `ipns://<host>` when
    that host's DNSLink names the build; a name no resolver confirms stays unlisted, and the content
    then counts only at its own `ipfs://` address. A name that points at Swarm is filed by the CID of
    its Swarm root (`cid:bah5...`), the root its feed points at today when it has one. When the name

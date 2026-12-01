@@ -76,6 +76,8 @@ export interface JudgedMessage {
   costUsd?: number;
   turns?: number;
   dryRun?: boolean;
+  /** What the watch did with the names the build declares, one line each (`describePlan`). */
+  nameLines?: string[];
 }
 
 export function formatJudged(m: JudgedMessage): string {
@@ -102,6 +104,7 @@ export function formatJudged(m: JudgedMessage): string {
   const operations = m.newEval.operations ?? [];
   if (operations.length > 0) blocks.push(text(""), bold("⚙️ Operations"), ...bullets(operations, "L"));
   if (m.verdict.concerns !== "") blocks.push(text(""), bold("⚠️ Concerns"), text(m.verdict.concerns));
+  if (m.nameLines !== undefined && m.nameLines.length > 0) blocks.push(text(""), bold("🏷 Names the build declares"), ...m.nameLines.map((line) => text(`• ${line}`)));
   blocks.push(text(""));
   if (m.dryRun) blocks.push(text("🧪 Dry run: nothing was pushed or published.", true));
   if (m.action === "hold") {

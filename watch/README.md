@@ -24,15 +24,21 @@ sign-in helper (see Install below).
    4. Opens the build in headless Chromium for 20 seconds with no network at all. Every request is
       answered from the build's own files or refused and recorded (`probe.ts`).
    5. Runs Claude Code on the inputs with a fixed prompt and a JSON schema (`judge/`).
-   6. Validates the answer, merges it into the old evaluation, runs `check`, and decides
-      (`verdict.ts`, `merge.ts`).
-   7. Commits to `main`, or commits to a branch for the owner to review.
+   6. Validates the answer and merges it into the old evaluation (`verdict.ts`, `merge.ts`).
+   7. Reads the build's `.well-known/orivon.json` when it has one and takes the names it declares: its `domain` and the
+      `otherDomains`, at most 15 (`manifest.ts`, `declared-names.ts`). Each declared name the evaluation does not list is
+      resolved with the same resolver as step 2, and goes into `names` only when it serves this build; one that serves another
+      build, does not resolve, or is past the limit of 16 names is skipped. An ENS name is listed as it is and a DNS host as
+      `ipns://<host>`. The message says which names were added and which skipped, and why.
+   8. Runs `check` and decides (`merge.ts`). A name added that reads as a word Orivon draws itself (the rule a mark's label is
+      held to, `src/reserved-words.ts`) holds the judgement for the owner, like the signs below.
+   9. Commits to `main`, or commits to a branch for the owner to review.
 4. Checks the copies of Orivon's mark and label readers against `ORIVON_REPO`, builds Attila, adds it to IPFS and moves its IPNS name, once for the whole run.
 5. Sends one Telegram message per judged site, and one per failure (the first time a build fails,
    and again when the watch gives up on it).
 
 A judgement that passes goes to `main` with one commit per site. A judgement that rises in level,
-gains the privacy mark, comes with a suspected injection, or sits at Level 3 or 4 while the build
+gains the privacy mark, comes with a suspected injection, adds a declared name that reads as a reserved word, or sits at Level 3 or 4 while the build
 loads third-party scripts or frames by itself is held: it goes to a branch named
 `attila-watch/<name>-<build>`, the watch opens a pull request for it when it holds a GitHub token,
 and the message links it. A build that does not
@@ -68,19 +74,23 @@ are independent; each one holds if the others fail.
   each checked first. Site text reaches the judge as files it reads, never as prompt text.
 - **A deterministic merge.** The watch, not the model, writes the evaluation: it keeps `ids` (at
   most eight, the new build last; a build at an evaluation that holds eight goes in a new file,
-  `<slug>-2.json`, that lists the same names), `names` and `subject`, takes the judged fields, and
+  `<slug>-2.json`, that lists the same names), `names` (at most 16, with the declared names the build is
+  confirmed at) and `subject`, takes the judged fields, and
   refuses a scale violation (privacy only at website Level 4, operation 4 and 5, connection 3,
   evidence that is not an absolute http, https, ipfs or ipns address). `web3-score check` must pass
   on the result.
 - **A secret scan.** The raw output is searched for the OAuth token, the Telegram token and the
   shapes of API keys, bot tokens, private keys and the sandbox's masked-token placeholder. A hit
   discards the answer and is reported without the match.
-- **A human gate.** A level rise, the privacy mark gained, a suspected injection or third-party
-  code under a Level 3 or 4 judgement is held for the owner. Only a judgement that keeps or lowers the
+- **A human gate.** A level rise, the privacy mark gained, a suspected injection, a declared name that
+  reads as a reserved word or third-party code under a Level 3 or 4 judgement is held for the owner. Only a judgement that keeps or lowers the
   level, with none of those signs, reaches `main` by itself.
 - **Read with care.** `probe.json` is written by code that ran next to the site, so the watch reads
   it as a regular file only (a symlink is refused), caps its size and checks the few fields it
-  acts on.
+  acts on. The build's `.well-known/orivon.json` is read the same way (a symlink as the file or as
+  `.well-known` is refused, at most 1 MiB, parsed as JSON), only `domain` and `otherDomains` are looked at, a list of
+  more than 15 is left unread, and each entry must pass the rule of `names` before it is resolved. A name is listed
+  because it resolves to the judged build, never because the manifest says so.
 
 ## Configuration
 

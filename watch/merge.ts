@@ -84,8 +84,11 @@ export interface Decision {
   reasons: string[];
 }
 
-/** Whether the merged judgement goes straight to main, waits for the owner, or is dropped. */
-export function decide(old: SourceEvaluation, merged: SourceEvaluation, verdict: Verdict, probe: ProbeSummary): Decision {
+/**
+ * Whether the merged judgement goes straight to main, waits for the owner, or is dropped. `holds` are further reasons to wait that
+ * the watch found outside the verdict (a declared name that reads as a reserved word); each is given in words for the owner.
+ */
+export function decide(old: SourceEvaluation, merged: SourceEvaluation, verdict: Verdict, probe: ProbeSummary, holds: readonly string[] = []): Decision {
   if (!verdict.renders) return { action: "reject", reasons: ["the new build did not render, so there is nothing to judge"] };
   const reasons: string[] = [];
   if (merged.trustlessity.level > old.trustlessity.level) {
@@ -97,5 +100,6 @@ export function decide(old: SourceEvaluation, merged: SourceEvaluation, verdict:
   if ((merged.trustlessity.level === 3 || merged.trustlessity.level === 4) && thirdParty > 0) {
     reasons.push(`third-party code loads by itself (${thirdParty} script or frame request${thirdParty === 1 ? "" : "s"}), which caps a site at Level 2`);
   }
+  reasons.push(...holds);
   return reasons.length > 0 ? { action: "hold", reasons } : { action: "apply", reasons: [] };
 }

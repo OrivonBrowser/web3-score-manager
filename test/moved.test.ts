@@ -25,9 +25,9 @@ test("names: a lowercase host name, ipns://<key> or ipns://<DNSLink host>, on a 
   const bad = ["Vitalik.eth", "eth", "-a.eth", "a-.eth", "a..eth", " a.eth", "a.eth.", "http://a.eth", "ipfs://a.eth", "https://docs.ipfs.tech", "ipns://K51abc", "ipns://k51short", "ipns://docs", "ipns://", `${"a".repeat(64)}.eth`, `${"a.".repeat(127)}com`, `${"a.".repeat(125)}comm`, `ipns://${"a.".repeat(125)}comm`, "127.0.0.1", "192.168.1.1", "ipns://10.0.0.1", "a.1"];
   for (const name of bad) assert.ok(issuesOf(website({ names: [name] })).some((m) => m.startsWith("names[0]:")), name);
   assert.ok(issuesOf(website({ names: [] })).some((m) => m.startsWith("names:")));
-  const nine = Array.from({ length: 9 }, (_, i) => `s${i}.eth`);
-  assert.ok(issuesOf(website({ names: nine })).some((m) => m.startsWith("names:")));
-  assert.deepEqual(issuesOf(website({ names: nine.slice(0, 8) })), []);
+  const seventeen = Array.from({ length: 17 }, (_, i) => `s${i}.eth`);
+  assert.deepEqual(issuesOf(website({ names: seventeen })), ["names: must be an array of 1 to 16 names"]);
+  assert.deepEqual(issuesOf(website({ names: seventeen.slice(0, 16) })), []);
   assert.ok(issuesOf(website({ names: ["a.eth", "a.eth"] })).some((m) => m.startsWith("names[1]:")));
   const operation = { subject: "operation", ids: ["eip155:1:0xab"], name: "Op", evaluated: "2026-10-03", trustlessity: { level: 2, privacy: false }, names: ["a.eth"] };
   assert.ok(issuesOf(operation, "operation").some((m) => m.startsWith("names:")));
