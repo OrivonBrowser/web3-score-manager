@@ -3,13 +3,14 @@
   "ids": [
     "cid:bafybeide2hetsoudikkxb6r4lrhghdsnovuin6hg3dblj6wlayakkza2j4",
     "cid:bafybeihal6j77gu7foukjjg6vvlmt5uexu3ln36y3kpjyld52xdnbaqjdq",
-    "cid:bafybeicmyysvi4oobqt23giimzgssoz6muh2agz2svuenhwuq3wi3itu7y"
+    "cid:bafybeicmyysvi4oobqt23giimzgssoz6muh2agz2svuenhwuq3wi3itu7y",
+    "cid:bafybeigrz2dm56i2cvylzcvycnh3hjb42mq7hjyhjxs53or32yfn3knytm"
   ],
   "names": [
     "ronan.eth"
   ],
   "name": "Ronan Sandford",
-  "evaluated": "2026-11-30",
+  "evaluated": "2026-12-01",
   "trustlessity": {
     "level": 4,
     "privacy": true
