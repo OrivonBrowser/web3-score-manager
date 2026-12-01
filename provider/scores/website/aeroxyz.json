@@ -4,18 +4,19 @@
     "cid:bafybeiceuzryxw5iq56vndz4brwust2jtingegy2jpbun6jsf22mt2xlpm",
     "cid:bafybeia7bj7ioxffwf23kkpb76dz6lxtvddyhilkai47t33d2msidlv3jq",
     "cid:bafybeidrvxzootkdgpuurpodg6vgw5vtylwcl4wx4kcyekzd5yvnivce5i",
-    "cid:bafybeibl5oxvomnc5tnr2cumqbk3rd2o3atg5ruwjayew2ckf6z5jprkha"
+    "cid:bafybeibl5oxvomnc5tnr2cumqbk3rd2o3atg5ruwjayew2ckf6z5jprkha",
+    "cid:bafybeifbuvs7y6ztnl5wx6ovx5jtxy4xautzjfdyz3ttvz446kag4vzvmm"
   ],
   "names": [
     "aeroxyz.eth"
   ],
   "name": "Aero Lite",
-  "evaluated": "2026-11-16",
+  "evaluated": "2026-12-01",
   "trustlessity": {
     "level": 2,
     "privacy": false
   },
-  "summary": "Aero Lite, a trading, liquidity, staking and launch app for Aero. Its bundle is minified and no public source was found, so it stays at Level 2. When the page opens its own code reads chain state from dRPC and Alchemy RPC endpoints on several chains (now including Elysium), and calls WalletConnect/Reown; these are Level 1 connections, not third-party code.",
+  "summary": "Aero Lite, a trading, liquidity, staking and launch app for Aero. Its bundle is minified and no public source was found, so it stays at Level 2. When the page opens its own code reads chain state from dRPC and Alchemy RPC endpoints on several chains (including Elysium), and calls WalletConnect/Reown; these are Level 1 connections, not third-party code.",
   "operations": [
     {
       "name": "Read pool, balance and quote data over hosted RPC",
