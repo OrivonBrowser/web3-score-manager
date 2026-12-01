@@ -3,13 +3,14 @@
   "ids": [
     "cid:bafybeih5gihptqlszwq2mdfuih3mllbwhu4a3gsvp57ywtmiexbjlemsvy",
     "cid:bafybeihfbb5c624r25mjodwwacewxmq5mgxofvpslan32t6tcmnze6kb6a",
-    "cid:bafybeidyp3v4gllaamjcbouwpkzw4ynlkcpy7dgsbf67bwmzjg4346yubq"
+    "cid:bafybeidyp3v4gllaamjcbouwpkzw4ynlkcpy7dgsbf67bwmzjg4346yubq",
+    "cid:bafybeibpnsbmysl76bjhgqr3ysy5wurh5cxyydszd3cxjxk7jqff5evgzm"
   ],
   "names": [
     "docs.vpn.gnosis.eth"
   ],
   "name": "Gnosis VPN documentation",
-  "evaluated": "2026-11-24",
+  "evaluated": "2026-12-01",
   "trustlessity": {
     "level": 3,
     "privacy": false
