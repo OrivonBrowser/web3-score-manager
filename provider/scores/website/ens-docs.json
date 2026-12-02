@@ -2,25 +2,42 @@
   "subject": "website",
   "ids": [
     "cid:bafybeibmcu52uovuzmmy3yugwcc77jkbbdl7q5yrq2a4yupmefjpnq2rva",
-    "cid:bafybeihspzxhw4ejleiwt4mzkirdseork47c6esjcqqrqdqnxsop57aowm"
+    "cid:bafybeihspzxhw4ejleiwt4mzkirdseork47c6esjcqqrqdqnxsop57aowm",
+    "cid:bafybeihno7d32hpx5gg5pax4ffnc5y7vzmwzp7piudyoyjom7uqjwajxha"
   ],
   "names": [
     "docs.ens.eth"
   ],
   "name": "ENS documentation",
-  "evaluated": "2026-10-23",
+  "evaluated": "2026-12-02",
   "trustlessity": {
-    "level": 2,
+    "level": 3,
     "privacy": false
   },
-  "summary": "The ENS documentation, open source (CC0). It is not Level 3: when it opens it loads a documentation chatbot script from jsDelivr (@cookbookdev/docsbot) with no integrity hash, third-party code the user has not asked for. Its fonts are now served from its own files.",
-  "connections": [
+  "summary": "The ENS documentation, open source (CC0). It is Level 3: opening it runs only its own files, and the jsDelivr chatbot script of the previous build is gone. It is not Level 4: the interactive tools can read through public RPC and explorer services nothing checks, and the page links out to many outside services.",
+  "operations": [
     {
-      "name": "Docs chatbot script (cdn.jsdelivr.net)",
+      "name": "Read documentation pages",
+      "trustlessity": {
+        "level": 2
+      },
+      "note": "Pages, scripts, styles and fonts all come from the build's own files, which Orivon checks by CID."
+    },
+    {
+      "name": "Interactive tools reading chain data",
       "trustlessity": {
         "level": 1
       },
-      "note": "Loaded when the page opens, without an integrity hash."
+      "note": "Bundled chain definitions name public RPC and explorer endpoints (publicnode, merkle.io, Etherscan API); answers are not verified. Not run when the page opens."
+    }
+  ],
+  "connections": [
+    {
+      "name": "Public RPC and explorer endpoints",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Named in the bundled code; no request was made in the 20-second probe."
     }
   ],
   "evidence": [
