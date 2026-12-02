@@ -7,13 +7,38 @@ import { declaredNamesReport, gatewayManifest } from "../src/declared-backfill.t
 import { loadProvider } from "../src/source.ts";
 import { makeProvider, website } from "./support.ts";
 
-// `declared-names`: what the newest judged build of each evaluation declares that the evaluation does not list.
+// `declared-names`: what the newest judged build an IPFS gateway can read declares that its evaluation does not list.
 
 const V1 = "bafybeigrz2dlt3mjuhwvhmfvvuqwzghjgbvvyicpvmoqe2wlu3azgp2pjy";
 const V2 = "bafybeidyp3vmtzz3dcvxbnvrmmoyoo5hvj5mbtbwokfmktzjvaloefsypu";
 const V3 = "bafybeiawcp4cn4glknhikp4d3ki5q7cfkm5e5vxybup6os5anon4uefszu";
 
 const SHA = `sha256:${"a".repeat(64)}`;
+
+/** Swarm roots, a manifest and a feed: no IPFS gateway serves either. */
+const SWARM = "bah5acgzar65wldmogzek5gsvbmi67qfpr34ciwyonpdwipsivgrrbjt2an7q";
+const SWARM_FEED = `bah5qcgz${"a".repeat(53)}`;
+
+/** The report on one evaluation `app` that lists app.eth and these ids, and the builds the gateway was asked for. */
+async function reportOne(cids: string[], gateway: (cid: string) => unknown): Promise<{ lines: string[]; asked: string[] }> {
+  const dir = makeProvider([["website", "app", website({ ids: [SHA, ...cids.map((cid) => `cid:${cid}`)], names: ["app.eth"] })]]);
+  const loaded = loadProvider(dir);
+  assert.deepEqual(loaded.issues, []);
+  const asked: string[] = [];
+  const report = await declaredNamesReport(
+    loaded.evaluations,
+    async () => `cid:${V1}`,
+    async (cid) => {
+      asked.push(cid);
+      return gateway(cid);
+    },
+  );
+  return { lines: report.trimEnd().split("\n"), asked };
+}
+
+const answered = (status: number) => (cid: string): never => {
+  throw new Error(`https://gateway/ipfs/${cid}/ answered ${status}`);
+};
 
 test("each app's newest file is read at its newest build, and only what is new is listed", async () => {
   const dir = makeProvider([
@@ -55,6 +80,48 @@ test("each app's newest file is read at its newest build, and only what is new i
   ]);
   assert.equal(lines.filter((line) => line.startsWith("unread")).length, 2);
   assert.match(lines.at(-1) ?? "", /^5 evaluations that list names: 2 manifests read, 1 would gain names, 2 unread$/);
+});
+
+test("a Swarm root is never asked for: the newest IPFS build before it is read", async () => {
+  const { lines, asked } = await reportOne([V2, V1, SWARM, SWARM_FEED], () => ({ domain: "new.eth" }));
+  assert.deepEqual(asked, [V1]);
+  assert.match(lines[0] ?? "", /app\.json {2}\(cid:bafybeigrz2d…\)$/);
+  assert.deepEqual(lines.slice(1), ["  added new.eth", "1 evaluations that list names: 1 manifests read, 1 would gain names, 0 unread"]);
+});
+
+test("a build that cannot be read gives way to the one before it, and the line says which was read", async () => {
+  const { lines, asked } = await reportOne([V1, V2, SWARM, V3], (cid) => (cid === V1 ? { domain: "new.eth" } : answered(504)(cid)));
+  assert.deepEqual(asked, [V3, V2, V1], "newest first, the Swarm root left out");
+  assert.match(lines[0] ?? "", /app\.json {2}\(cid:bafybeigrz2d…, 2 newer could not be read\)$/);
+  assert.deepEqual(lines.slice(1), ["  added new.eth", "1 evaluations that list names: 1 manifests read, 1 would gain names, 0 unread"]);
+});
+
+test("an older build that was read is named even when there is nothing to add", async () => {
+  for (const manifest of [{ domain: "app.eth" }, undefined]) {
+    const { lines } = await reportOne([V1, V3], (cid) => (cid === V1 ? manifest : answered(504)(cid)));
+    assert.match(lines[0] ?? "", /app\.json {2}\(cid:bafybeigrz2d…, 1 newer could not be read\)$/);
+    assert.equal(lines[1], "  nothing to add");
+    assert.match(lines[2] ?? "", /0 would gain names, 0 unread$/);
+  }
+});
+
+test("a build with no manifest is a verified absence: no older build is read", async () => {
+  const { lines, asked } = await reportOne([V1, V3, SWARM], (cid) => (cid === V3 ? undefined : { domain: "new.eth" }));
+  assert.deepEqual(asked, [V3]);
+  assert.deepEqual(lines, ["1 evaluations that list names: 0 manifests read, 0 would gain names, 0 unread"]);
+});
+
+test("an evaluation is unread, once, only when none of its builds could be read", async () => {
+  const all = await reportOne([V1, V2, V3, SWARM], (cid) => answered(cid === V3 ? 504 : 500)(cid));
+  assert.deepEqual(all.asked, [V3, V2, V1]);
+  assert.equal(all.lines.length, 2);
+  assert.match(all.lines[0] ?? "", /^unread {2}.*app\.json {2}none of its 3 IPFS builds could be read; the newest: .*bafybeiawcp4.* answered 504$/);
+  assert.match(all.lines[1] ?? "", /0 manifests read, 0 would gain names, 1 unread$/);
+
+  const swarmOnly = await reportOne([SWARM, SWARM_FEED], () => ({ domain: "new.eth" }));
+  assert.deepEqual(swarmOnly.asked, []);
+  assert.match(swarmOnly.lines[0] ?? "", /^unread {2}.*app\.json {2}its only CIDs are Swarm roots, which an IPFS gateway cannot serve$/);
+  assert.match(swarmOnly.lines[1] ?? "", /0 manifests read, 0 would gain names, 1 unread$/);
 });
 
 test("a gateway is asked for the manifest of the build, and what it sends is capped and parsed as JSON", async () => {

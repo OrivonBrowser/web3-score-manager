@@ -2,8 +2,8 @@ import { describePlan, inPool, parseDeclared, planDeclaredNames } from "./declar
 import type { Resolve } from "./moved.ts";
 import type { LoadedEvaluation } from "./source.ts";
 
-// `declared-names`: for each website evaluation that lists names, what its newest judged build declares in `.well-known/orivon.json`
-// that the evaluation does not list, as the watch would add it the next time it judges a build of that evaluation. Reads, writes nothing.
+// `declared-names`: for each website evaluation that lists names, what its newest judged build an IPFS gateway can read declares in
+// `.well-known/orivon.json` that the evaluation does not list, as the watch would add it if it judged that build. Reads, writes nothing.
 
 /** Asked for each build with `{cid}` replaced; the path of its manifest follows. */
 export const DEFAULT_GATEWAY = "https://ipfs.io/ipfs/{cid}/";
@@ -11,6 +11,8 @@ export const DEFAULT_GATEWAY = "https://ipfs.io/ipfs/{cid}/";
 const MANIFEST_PATH = ".well-known/orivon.json";
 const MANIFEST_MAX_BYTES = 1024 * 1024;
 const PARALLEL = 4;
+/** How a Swarm root is spelled as a canonical identifier, a manifest (`bah5a`) or a feed (`bah5q`). */
+const SWARM_ID = "cid:bah5";
 
 /** The manifest a build holds, or undefined when it has none a person could read (no such file, or not JSON). */
 export type ReadManifest = (cid: string) => Promise<unknown>;
@@ -67,25 +69,52 @@ function newestOfEachApp(list: LoadedEvaluation[]): LoadedEvaluation[] {
   return [...newest.values()];
 }
 
+/** An evaluation's builds that an IPFS gateway can serve, newest first (`ids` holds them oldest first). */
+const ipfsBuilds = (ids: readonly string[]): string[] =>
+  ids.filter((id) => id.startsWith("cid:") && !id.startsWith(SWARM_ID)).map((id) => id.slice(4)).reverse();
+
+/**
+ * The first of `builds` the gateway answers for, and how many before it could not be read. A build with no manifest is an answer,
+ * so no older build is asked then. Throws when none of them could be read.
+ */
+async function readFirst(builds: string[], read: ReadManifest): Promise<{ cid: string; manifest: unknown; newer: number }> {
+  let newest: Error | undefined;
+  for (const [newer, cid] of builds.entries()) {
+    try {
+      return { cid, manifest: await read(cid), newer };
+    } catch (e) {
+      newest ??= e as Error;
+    }
+  }
+  if (builds.length === 1) throw newest!;
+  throw new Error(`none of its ${builds.length} IPFS builds could be read; the newest: ${newest!.message}`);
+}
+
 export async function declaredNamesReport(list: LoadedEvaluation[], resolve: Resolve, read: ReadManifest): Promise<string> {
   const items = newestOfEachApp(list);
   let readCount = 0;
   let gaining = 0;
   let unread = 0;
   const outcomes = await inPool(items, PARALLEL, async (item): Promise<string[]> => {
-    const cid = [...item.evaluation.ids].reverse().find((id) => id.startsWith("cid:"))?.slice(4);
-    if (cid === undefined) return [];
+    const builds = ipfsBuilds(item.evaluation.ids);
+    if (builds.length === 0 && !item.evaluation.ids.some((id) => id.startsWith(SWARM_ID))) return [];
     try {
-      const manifest = await read(cid);
-      if (manifest === undefined) return [];
-      readCount++;
-      const plan = await planDeclaredNames(item.evaluation.names ?? [], parseDeclared(manifest), `cid:${cid}`, resolve);
-      if (plan.added.length > 0) gaining++;
-      const said = describePlan(plan);
-      return said.length === 0 ? [] : [`${item.file}  (cid:${cid.slice(0, 12)}…)`, ...said.map((line) => `  ${line}`)];
+      if (builds.length === 0) throw new Error("its only CIDs are Swarm roots, which an IPFS gateway cannot serve");
+      const { cid, manifest, newer } = await readFirst(builds, read);
+      let said: string[] = [];
+      if (manifest !== undefined) {
+        readCount++;
+        const plan = await planDeclaredNames(item.evaluation.names ?? [], parseDeclared(manifest), `cid:${cid}`, resolve);
+        if (plan.added.length > 0) gaining++;
+        said = describePlan(plan);
+      }
+      // An older build stands in for newer ones that could not be read: it is named even when it adds nothing.
+      if (said.length === 0 && newer === 0) return [];
+      const header = `${item.file}  (cid:${cid.slice(0, 12)}…${newer > 0 ? `, ${newer} newer could not be read` : ""})`;
+      return [header, ...(said.length > 0 ? said : ["nothing to add"]).map((line) => `  ${line}`)];
     } catch (e) {
       unread++;
-      return [`unread  ${item.file}  ${(e as Error).message.replace(/\s+/g, " ").slice(0, 200)}`];
+      return [`unread  ${item.file}  ${(e as Error).message.replace(/\s+/g, " ").slice(0, 250)}`];
     }
   });
   return `${[...outcomes.flat(), `${items.length} evaluations that list names: ${readCount} manifests read, ${gaining} would gain names, ${unread} unread`].join("\n")}\n`;
