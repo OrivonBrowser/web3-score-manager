@@ -6,7 +6,8 @@
     "cid:bafybeietu32rvryuwhkht3u2vozhyzkj3xzlqcoduefqkx4wrdozhz3hmi",
     "cid:bafybeihnguygjpim62fg2jq4xxqu4a5wkpunnlo7acbya43dpgge7tf3xa",
     "cid:bafybeicerlmowcso4hz5d4wdi5nnnyac4jemjkd52rwsepgtmtjtatlbfq",
-    "cid:bafybeid22wpytzisovxiipku2gdvoyjx27gzh5jg7cbmwcbidzxmjo2try"
+    "cid:bafybeid22wpytzisovxiipku2gdvoyjx27gzh5jg7cbmwcbidzxmjo2try",
+    "cid:bafybeiccyvu5ftc67hpzlcjtypif4utivlrutvwziibbt3vbjjqusbtegi"
   ],
   "names": [
     "ustas.eth"
@@ -17,7 +18,7 @@
     "level": 2,
     "privacy": false
   },
-  "summary": "ustas, a personal notebook built with Hugo. The pages load only the site's own files, but its four scripts are minified with no source map and no public repository was found, so public source is not established. It also now bundles a page-view counter that reports to GoatCounter when served from ustas.eth.limo. It stays at Level 2.",
+  "summary": "ustas, a personal notebook built with Hugo. The pages load only the site's own files, but its four scripts are minified with no source map and no public repository was found, so public source is not established. It also bundles a page-view counter that reports to GoatCounter when served from ustas.eth.limo. It stays at Level 2.",
   "operations": [
     {
       "name": "Read the notebook, posts and games",
@@ -31,7 +32,7 @@
       "trustlessity": {
         "level": 1
       },
-      "note": "Bundled script POSTs the page path to a GoatCounter server when served over https from ustas.eth.limo. It honours Do Not Track and Global Privacy Control. Reaction buttons send a click event the same way. Not seen in the probe."
+      "note": "Bundled script POSTs the page path to a GoatCounter server when served over https from ustas.eth.limo. It honours Do Not Track and Global Privacy Control. Reaction buttons send a click event the same way; if that fails, a link lets the visitor send it by hand. Not seen in the probe."
     }
   ],
   "connections": [
