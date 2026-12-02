@@ -128,7 +128,7 @@ const COMMANDS: Record<string, Command> = {
   },
   "declared-names": {
     usage: "declared-names [--dir d] [--gateway https://ipfs.io/ipfs/{cid}/] [--resolver https://{name}.limo/] [--dnslink-resolver https://cloudflare-dns.com/dns-query]",
-    summary: "list, for each website evaluation that lists names, the names its newest judged build declares in .well-known/orivon.json that it does not list yet, and whether the watch would add each",
+    summary: "list, for each website evaluation that lists names, the names its newest judged IPFS build that can be read declares in .well-known/orivon.json that it does not list yet, and whether the watch would add each",
     options: {
       dir: DIR,
       gateway: { type: "string", default: DEFAULT_GATEWAY },
