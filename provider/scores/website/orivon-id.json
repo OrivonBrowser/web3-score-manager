@@ -4,7 +4,8 @@
     "sha256:09dd9199bc09ff17e4424f880a804988fc913c4e1685312346fb6cf7e8bb8ffe",
     "cid:bafybeidqaglavjb5lmyf3ercgphdpmcah57n5vh2s5mh5ehrghcqeayepi",
     "sha256:057cd318e524267f8df724a0d6b823f910afea9d6a7dbd4033e04fc2d6e35768",
-    "cid:bafybeie4boml7h64hwr6ztfvogg6kfky5tiyizv6n5rfv63pqi7rwfl5re"
+    "cid:bafybeie4boml7h64hwr6ztfvogg6kfky5tiyizv6n5rfv63pqi7rwfl5re",
+    "cid:bafybeigyeiot5w2zsm4ke5bcdbt6oebcp6ofocdi5r7e4s2bgkgz6fp5me"
   ],
   "names": [
     "id.orivon.eth",
@@ -12,8 +13,8 @@
     "ipns://k51qzi5uqu5dgg58ve0xwfwjn6d1dz86uitecdddjs0uutw7zqcs6cw95yqevr"
   ],
   "name": "Orivon ID",
-  "version": "0.2.1",
-  "evaluated": "2026-11-10",
+  "version": "0.2.5",
+  "evaluated": "2026-12-03",
   "trustlessity": {
     "level": 3,
     "privacy": false
@@ -23,40 +24,35 @@
     {
       "name": "Search a username and see its price",
       "trustlessity": {
-        "level": 1,
-        "privacy": false
+        "level": 1
       },
       "note": "Typing asks nothing; the button asks the light client who holds the name (a name of 3 or 4 letters among 7 decoys) and whether sales are open. The price shown is the page's own copy of the registrar's rule, which cannot be checked against source that is not published."
     },
     {
       "name": "Register a username",
       "trustlessity": {
-        "level": 1,
-        "privacy": false
+        "level": 1
       },
       "note": "Five transactions (commit, DAI approval, the person's own resolver, register, records), signed in the Orivon wallet. The registrar that takes the DAI has no published source and no Sourcify match, so what it does with a purchase cannot be checked."
     },
     {
       "name": "Send the register transaction privately (optional, Web2)",
       "trustlessity": {
-        "level": 1,
-        "privacy": false
+        "level": 1
       },
       "note": "Off by default; the person turns it on and is asked to allow rpc.flashbots.net. Flashbots Protect sees the transaction and the person's IP address before it is public. The page wears a Web2 mark and sends publicly when it is off or fails."
     },
     {
       "name": "See, edit and move your IDs, and end all sign-ins",
       "trustlessity": {
-        "level": 3,
-        "privacy": false
+        "level": 3
       },
       "note": "Read through the light client from the registry (a clone of contracts Sourcify has verified) and the person's own resolver; changes are transactions the person signs. The list is IDs this computer remembers, ones typed in and recent registry logs, each checked on chain. The node's server sees them."
     },
     {
       "name": "Sign in to another Web3site with an ID",
       "trustlessity": {
-        "level": 3,
-        "privacy": false
+        "level": 3
       },
       "note": "The site asking sends the person through its own bridge page, which this page checks the visit came from. It shows which site asked, the person signs one EIP-4361 message in Orivon's wallet, and the answer returns in the address fragment. Ownership is checked on chain through the light client."
     },
@@ -67,45 +63,34 @@
         "privacy": true
       },
       "note": "Text and code in the page's own files. Nothing is sent."
-    },
-    {
-      "name": "Resolve .orv names (an integration, only after the person adds it)",
-      "trustlessity": {
-        "level": 3,
-        "privacy": false
-      },
-      "note": "A hidden page of the site reads the registry and the name's resolver through the light client and nothing else."
     }
   ],
   "connections": [
     {
       "name": "Ethereum, read through the person's light client",
       "trustlessity": {
-        "level": 2,
-        "privacy": false
+        "level": 2
       },
       "note": "Every answer is checked against the chain's consensus on this computer. The execution server behind the light client sees the person's IP address and the addresses, contracts and names asked about."
     },
     {
       "name": "Signed transactions sent through the person's own node",
       "trustlessity": {
-        "level": 2,
-        "privacy": false
+        "level": 2
       },
       "note": "The transaction is signed on this computer and cannot be changed on the way. The node sees it and the address it comes from."
     },
     {
       "name": "Flashbots Protect (rpc.flashbots.net), optional",
       "trustlessity": {
-        "level": 1,
-        "privacy": false
+        "level": 1
       },
       "note": "Only after the person turns on Send privately and allows the host. Nothing else in the page relies on it, and Send publicly is offered when it fails."
     }
   ],
   "evidence": [
-    "https://github.com/OrivonBrowser/orivon-ports/tree/ce3b6917d5a60f1ac975a9b7c477e57830f9993b/apps/id",
-    "ipfs://bafybeie4boml7h64hwr6ztfvogg6kfky5tiyizv6n5rfv63pqi7rwfl5re",
+    "https://github.com/OrivonBrowser/orivon-ports/tree/c140a96d9e4cdcb9678ff997153b6e4932c72c51/apps/id",
+    "ipfs://bafybeigyeiot5w2zsm4ke5bcdbt6oebcp6ofocdi5r7e4s2bgkgz6fp5me",
     "https://sourcify.dev/server/v2/contract/1/0x27264C6AE4ec65fD14C0FB55C2Dc71eAa8956Cb4",
     "https://sourcify.dev/server/v2/contract/1/0x77510ba162dfeA3d8989E3f0928a691B345730D2"
   ]
