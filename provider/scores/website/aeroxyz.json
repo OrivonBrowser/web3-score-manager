@@ -5,13 +5,14 @@
     "cid:bafybeia7bj7ioxffwf23kkpb76dz6lxtvddyhilkai47t33d2msidlv3jq",
     "cid:bafybeidrvxzootkdgpuurpodg6vgw5vtylwcl4wx4kcyekzd5yvnivce5i",
     "cid:bafybeibl5oxvomnc5tnr2cumqbk3rd2o3atg5ruwjayew2ckf6z5jprkha",
-    "cid:bafybeifbuvs7y6ztnl5wx6ovx5jtxy4xautzjfdyz3ttvz446kag4vzvmm"
+    "cid:bafybeifbuvs7y6ztnl5wx6ovx5jtxy4xautzjfdyz3ttvz446kag4vzvmm",
+    "cid:bafybeihmrdovmgc4hj5vabxnbdp7hxnhjimzooksrpxibi3v7cy35fs5ta"
   ],
   "names": [
     "aeroxyz.eth"
   ],
   "name": "Aero Lite",
-  "evaluated": "2026-12-01",
+  "evaluated": "2026-12-04",
   "trustlessity": {
     "level": 2,
     "privacy": false
