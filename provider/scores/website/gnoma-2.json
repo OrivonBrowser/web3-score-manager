@@ -3,13 +3,14 @@
   "ids": [
     "cid:bafybeib4dxny3osf6mtm7ys2tgqjy5x7zf6kf6s5zapgwe3llmzs4p7ozu",
     "cid:bafybeiazu6cca3y6vmz52423p2vpmg3mmshwpzlla7waxfwtk4nla6ja6a",
-    "cid:bafybeiecipgz544kwy26o4kcizfzd3kar5bdydv4fmv2yflwcgksqxq4eq"
+    "cid:bafybeiecipgz544kwy26o4kcizfzd3kar5bdydv4fmv2yflwcgksqxq4eq",
+    "cid:bafybeifbn5btcizdi3qa73mmz7wb4hsshbynludswlsgixbywa7x6epebq"
   ],
   "names": [
     "gnoma.eth"
   ],
   "name": "Gnoma",
-  "evaluated": "2026-12-03",
+  "evaluated": "2026-12-04",
   "trustlessity": {
     "level": 2,
     "privacy": false
