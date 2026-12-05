@@ -7,13 +7,14 @@
     "cid:bafybeigrz2dm56i2cvylzcvycnh3hjb42mq7hjyhjxs53or32yfn3knytm",
     "cid:bafybeibdztoxwcfjizgr2utn4xasloprdnepimygzjh567x7gff7yu7vq4",
     "cid:bafybeiazd4cn5kuuwyivtfknay7xrcpbxxkjd6obgftvez3nesrk7pxfme",
-    "cid:bafybeiaj637rqtui3fhkt64fwscbhmtxqad3fs4s5csawvj3gxiidblcsu"
+    "cid:bafybeiaj637rqtui3fhkt64fwscbhmtxqad3fs4s5csawvj3gxiidblcsu",
+    "cid:bafybeib5nkm57zjzkq4pns7hp43dznwlx5fk5w6geqigsyqeaxe3tjv3xu"
   ],
   "names": [
     "ronan.eth"
   ],
   "name": "Ronan Sandford",
-  "evaluated": "2026-12-04",
+  "evaluated": "2026-12-05",
   "trustlessity": {
     "level": 4,
     "privacy": true
