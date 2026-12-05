@@ -2,18 +2,37 @@
   "subject": "website",
   "ids": [
     "cid:bafybeif2kurqnxedktcjlqisxjcepll5ijvbrq24ztip4tvlwpsnz47d6q",
-    "cid:bafybeiec2rrgw755v4c3ffebd7dhechi2qckhmugg3roy7azi5lk4imu4e"
+    "cid:bafybeiec2rrgw755v4c3ffebd7dhechi2qckhmugg3roy7azi5lk4imu4e",
+    "cid:bafybeig2dazsf72nc2d4ib6sm52mv62g5slqpqujvpvabeljmijz2pb25m"
   ],
   "names": [
     "railoxide.eth"
   ],
   "name": "RailOxide",
-  "evaluated": "2026-11-09",
+  "evaluated": "2026-12-05",
   "trustlessity": {
     "level": 4,
     "privacy": true
   },
-  "summary": "RailOxide's install page for a RAILGUN desktop wallet: hand-written HTML, CSS and a short readable script, served as written, so its source is public. The wallet's repository (MIT) names this site as its homepage. The page runs no third-party code and loads only its own files; the GitHub, Telegram and X links are ordinary links.",
+  "summary": "RailOxide's install page for a RAILGUN desktop wallet: hand-written HTML, CSS and short readable scripts, served as written, so its source is public. The wallet's repository (MIT) names this site as its homepage. The page runs no third-party code and loads only its own files; the GitHub, Telegram, X and other links are ordinary links.",
+  "operations": [
+    {
+      "name": "Show the install page and commands",
+      "trustlessity": {
+        "level": 4,
+        "privacy": true
+      },
+      "note": "Static text and readable scripts served from the build's own files; nothing is fetched."
+    },
+    {
+      "name": "Copy install commands",
+      "trustlessity": {
+        "level": 4,
+        "privacy": true
+      },
+      "note": "Local clipboard action only."
+    }
+  ],
   "evidence": [
     "https://github.com/triamazikamno/railoxide"
   ]
