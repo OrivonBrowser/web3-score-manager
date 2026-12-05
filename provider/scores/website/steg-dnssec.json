@@ -2,18 +2,19 @@
   "subject": "website",
   "ids": [
     "cid:bafybeigylsl773llsmba2yzl3myzffvowxiksqpzbmnb6xlhhlw4phkllq",
-    "cid:bafybeih5imtjxp544g4nsnlcueomey7fhgwvczbzxa7mwavrbkumj7zt6u"
+    "cid:bafybeih5imtjxp544g4nsnlcueomey7fhgwvczbzxa7mwavrbkumj7zt6u",
+    "cid:bafybeihjacgjekulc72mjz3jh2jxpoephsjt4ufi37l2ryvptnjxk5crmi"
   ],
   "names": [
     "dnssec.steg.eth"
   ],
   "name": "EIP-7951 DNSSEC Solutions",
-  "evaluated": "2026-10-26",
+  "evaluated": "2026-12-05",
   "trustlessity": {
     "level": 2,
     "privacy": false
   },
-  "summary": "A demo site for EIP-7951 P-256 DNSSEC verification with ENS. The linked steg-eth repository holds the contracts and demos but no front end matching this build, and the site is a minified bundle, so it stays Level 2. Its bundled wallet libraries also send telemetry to MetaMask and Coinbase when the page opens.",
+  "summary": "A demo site for EIP-7951 P-256 DNSSEC verification with ENS, now with a post-quantum import demo. The linked steg-eth repository holds the contracts and demos but no front end matching this build, and the site is a minified bundle, so it stays Level 2. Its bundled wallet libraries also send telemetry to MetaMask and Coinbase when the page opens.",
   "connections": [
     {
       "name": "MetaMask SDK analytics (mm-sdk-analytics.api.cx.metamask.io)",
