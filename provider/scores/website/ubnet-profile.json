@@ -1,7 +1,8 @@
 {
   "subject": "website",
   "ids": [
-    "cid:bafkreif4ad43pkbv6tbxsnj2q5s6vamqsexxndocsme54fijzq4d32rasm"
+    "cid:bafkreif4ad43pkbv6tbxsnj2q5s6vamqsexxndocsme54fijzq4d32rasm",
+    "cid:bafybeiejsibyd4npwmd37mkg35adzsb6p7twp5mayokhwewibgzfchum3u"
   ],
   "names": [
     "donbuck.eth",
@@ -14,19 +15,63 @@
     "audiotime.ubnet.eth"
   ],
   "name": "UBNet profile page (default ENS template)",
-  "evaluated": "2026-10-23",
+  "evaluated": "2026-12-05",
   "trustlessity": {
     "level": 2,
     "privacy": false
   },
-  "summary": "A UBNet profile page whose root is a short loader. As it opens it fetches a pointer from ubnet.work, then fetches the template that pointer names from a host the loader does not fix, and runs that template's scripts, so the code that draws the profile is chosen by ubnet.work each time and cannot be read from this build. No public source for that template was found. Level 2: third-party code runs on its own, with no consent, and the page cannot be checked beyond the loader itself.",
-  "connections": [
+  "summary": "A UBNet profile page whose files now ship in the build, but which fetches ubnet.work/ubnet.js with no integrity hash when a profile opens, so that code runs unchecked. The wallet SDK also contacts WalletConnect/Reown as the page loads, before any connect. No public source was found. Level 2, not 3: external code runs with no consent.",
+  "operations": [
     {
-      "name": "ubnet.work template pointer and template",
+      "name": "Load and show a profile from ubnet.work",
       "trustlessity": {
         "level": 1
       },
-      "note": "Fetched as the page opens; the answer chooses the code that runs, and ubnet.work sees the visitor's IP address."
+      "note": "Profile, posts, lists and NFTs come from the ubnet.work API through its unpinned ubnet.js SDK; nothing checks them."
+    },
+    {
+      "name": "Resolve ENS name through a public RPC",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Uses ethereum-rpc.publicnode.com via ethers with no light client."
+    },
+    {
+      "name": "Connect wallet, post, follow, message",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Signed actions are sent to ubnet.work through its SDK and a bundled wallet SDK; the server is relied on."
+    }
+  ],
+  "connections": [
+    {
+      "name": "ubnet.work API and ubnet.js SDK",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "The SDK script is loaded without an integrity hash when a profile opens; ubnet.work sees the visitor's IP address."
+    },
+    {
+      "name": "ethereum-rpc.publicnode.com",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Public RPC for ENS lookups; answers are not verified."
+    },
+    {
+      "name": "fonts.googleapis.com",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Stylesheet with no integrity hash, loaded as the page opens."
+    },
+    {
+      "name": "api.web3modal.org and pulse.walletconnect.org",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Wallet SDK requests made on load with no user action; they carry a project ID."
     }
   ]
 }
