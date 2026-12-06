@@ -1,39 +1,78 @@
 {
   "subject": "website",
   "ids": [
-    "cid:bafybeid5uzcdmkohd3m332xs6sxrc3tykeglkoxtesn4k4y7zcdmas7wgi"
+    "cid:bafybeid5uzcdmkohd3m332xs6sxrc3tykeglkoxtesn4k4y7zcdmas7wgi",
+    "cid:bafybeifnfkmjbiheqfbjx3k3m3ze2xz4vg553374nzmdzakylxfqid5j5q"
   ],
   "names": [
     "etherphunks.eth"
   ],
   "name": "Ethereum Phunks Market",
-  "evaluated": "2026-10-05",
+  "version": "1.6.10",
+  "evaluated": "2026-12-06",
   "trustlessity": {
     "level": 2,
     "privacy": false
   },
-  "summary": "The Ethereum Phunks marketplace, open source (CC0). It is not Level 3: when it opens it loads Plausible's analytics script. Listings come from the team's relay, a Supabase database and other indexers, and chain data from Alchemy.",
+  "summary": "The Ethereum Phunks marketplace, open source (CC0). It is not Level 3: when it opens it loads Plausible's analytics script with no integrity hash. Listings, prices and site status come from the team's API, and chain data from a public RPC, none of it checked.",
+  "operations": [
+    {
+      "name": "Read listings, sales, ETH price and readiness",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Fetched from api.ethereumphunks.com, a server the team runs; nothing checks the answers."
+    },
+    {
+      "name": "Read chain state",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Reads go to a public RPC (publicnode) and WalletConnect's RPC without a light client."
+    },
+    {
+      "name": "Connect wallet",
+      "trustlessity": {
+        "level": 2
+      },
+      "note": "Reown AppKit/WalletConnect bundled in the site's own files; starts when the user connects."
+    }
+  ],
   "connections": [
     {
       "name": "Plausible analytics (plausible.io)",
       "trustlessity": {
         "level": 1
       },
-      "note": "Loaded when the page opens, without asking."
+      "note": "Script loaded when the page opens, without asking and without an integrity hash."
     },
     {
-      "name": "Team-run services (relay.ethereumphunks.com, Supabase, floored.app)",
+      "name": "Team API (api.ethereumphunks.com)",
       "trustlessity": {
         "level": 1
       },
-      "note": "Listings and sales from servers the team runs, trusted as given."
+      "note": "Listings, ETH price, readiness and site data from a server the team runs, trusted as given."
     },
     {
-      "name": "RPC endpoint (eth-mainnet.g.alchemy.com)",
+      "name": "RPC endpoint (ethereum-rpc.publicnode.com)",
       "trustlessity": {
         "level": 1
       },
       "note": "Read without a light client."
+    },
+    {
+      "name": "WalletConnect / Reown (rpc.walletconnect.org, api.web3modal.org)",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "RPC, config and telemetry (pulse.walletconnect.org) requests made as the page opens."
+    },
+    {
+      "name": "Google Fonts (fonts.googleapis.com)",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Stylesheet loaded when the page opens."
     }
   ],
   "evidence": [
