@@ -5,18 +5,19 @@
     "cid:bafybeifsqwxynglyqjaybl4dk3do5sotqdxpcaf7nwgc23fnfkytg5nniq",
     "cid:bafybeihmdhupbupfyqro4j5lvn4lkbsd2vrog7w5mekek6bjdoovnchun4",
     "cid:bafybeicillwjovwtq2e5cykwavlnlmhtf4j4zqepuq4yqdy2buxj3mcpxy",
-    "cid:bafybeid4gyuivpvhrnfbiczyx2uv65ecaujiujdeacr5obvesblzy47wuq"
+    "cid:bafybeid4gyuivpvhrnfbiczyx2uv65ecaujiujdeacr5obvesblzy47wuq",
+    "cid:bafybeig326mtrmklrw3g7532jftauzk4ka7ygj343mpqjon33qmdao3lqq"
   ],
   "names": [
     "winterlock.eth"
   ],
   "name": "Winterlock",
-  "evaluated": "2026-12-05",
+  "evaluated": "2026-12-06",
   "trustlessity": {
     "level": 3,
     "privacy": false
   },
-  "summary": "Winterlock, a landing page for hash-based owners of Safe accounts, with a Safe exposure check at /check/. Open source in johba37/winterlock.eth (no licence file seen); runs no third-party code and loads only its own files. It is not Level 4: the check sends the Safe address to RPC endpoints and Safe's Transaction Service, and nothing verifies their answers.",
+  "summary": "Winterlock, a landing page for hash-based owners of Safe accounts, with a Safe exposure check at /check/ and a new page about the freeze. Open source in johba37/winterlock.eth (no licence file seen); runs no third-party code and loads only its own files. It is not Level 4: the check sends the Safe address to RPC endpoints and Safe's Transaction Service, and nothing verifies their answers.",
   "operations": [
     {
       "name": "Landing page and hash-chain demo",
@@ -24,6 +25,13 @@
         "level": 4
       },
       "note": "Static HTML with self-hosted fonts and images; the demo runs in the browser and makes no request."
+    },
+    {
+      "name": "Freeze explainer page",
+      "trustlessity": {
+        "level": 4
+      },
+      "note": "Static HTML with plain links to references (ethresear.ch, EIPs, Ethereum Magicians); it loads nothing from them."
     },
     {
       "name": "Safe exposure check: read owners, threshold, modules, balances",
