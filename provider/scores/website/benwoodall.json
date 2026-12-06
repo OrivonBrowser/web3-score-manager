@@ -2,46 +2,33 @@
   "subject": "website",
   "ids": [
     "cid:bafybeiherjqput5zo4zs3aolffoydi7cfdnsu7x3stm4buhs2c4njfjoem",
-    "cid:bafybeiddxeunmlpkteirztzmod4ndlon6krxc4z5ko5l3zk23qiykbpvlm"
+    "cid:bafybeiddxeunmlpkteirztzmod4ndlon6krxc4z5ko5l3zk23qiykbpvlm",
+    "cid:bafybeidqawv4jktthpqlalyr3gh3dlrcsjqp7zfbd5j64lwus3kr47nd5m"
   ],
   "names": [
     "benwoodall.eth"
   ],
   "name": "Ben Woodall",
-  "evaluated": "2026-12-02",
+  "evaluated": "2026-12-06",
   "trustlessity": {
-    "level": 2,
-    "privacy": false
+    "level": 4,
+    "privacy": true
   },
-  "summary": "Ben Woodall's personal site and blog. It stays at Level 2 because it loads the ethers library from cdnjs.cloudflare.com with no integrity hash when it opens, code the CDN can change at any time. It also reads Ethereum through ethereum.publicnode.com, resolves names through ensdata.net and loads avatars from euc.li.",
-  "connections": [
+  "summary": "Ben Woodall's personal site and blog, served as plain HTML, CSS and one unminified script, so its files are its own public source. It makes no request beyond its own files and runs no external code. The script only builds the menu and theme switch and saves the theme choice in localStorage. Links to other sites are ordinary links the visitor follows. No licence is stated.",
+  "operations": [
     {
-      "name": "ethers from cdnjs.cloudflare.com",
+      "name": "Read pages and blog posts",
       "trustlessity": {
-        "level": 1
+        "level": 5
       },
-      "note": "Script loaded as code when the page opens, with no integrity hash."
+      "note": "Static HTML and CSS from the build's own files; nothing is fetched."
     },
     {
-      "name": "Ethereum RPC (ethereum.publicnode.com)",
+      "name": "Menu and light/dark theme switch",
       "trustlessity": {
-        "level": 1
+        "level": 5
       },
-      "note": "Chain reads when the page opens, without a light client."
-    },
-    {
-      "name": "ENS data API (ensdata.net, api.ensdata.net)",
-      "trustlessity": {
-        "level": 1
-      },
-      "note": "Name lookups for the signers list when the page opens."
-    },
-    {
-      "name": "Avatar images (euc.li)",
-      "trustlessity": {
-        "level": 1
-      },
-      "note": "Fetched when the page opens."
+      "note": "Local script (assets/js/site.js); the theme choice is kept in localStorage only."
     }
   ]
 }
