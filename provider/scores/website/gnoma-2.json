@@ -4,32 +4,40 @@
     "cid:bafybeib4dxny3osf6mtm7ys2tgqjy5x7zf6kf6s5zapgwe3llmzs4p7ozu",
     "cid:bafybeiazu6cca3y6vmz52423p2vpmg3mmshwpzlla7waxfwtk4nla6ja6a",
     "cid:bafybeiecipgz544kwy26o4kcizfzd3kar5bdydv4fmv2yflwcgksqxq4eq",
-    "cid:bafybeifbn5btcizdi3qa73mmz7wb4hsshbynludswlsgixbywa7x6epebq"
+    "cid:bafybeifbn5btcizdi3qa73mmz7wb4hsshbynludswlsgixbywa7x6epebq",
+    "cid:bafybeihqrri3vkkculz7zfdctjxr7nxurnx3mf5r4g47ghbzxtjlwngc2m"
   ],
   "names": [
     "gnoma.eth"
   ],
   "name": "Gnoma",
-  "evaluated": "2026-12-04",
+  "evaluated": "2026-12-31",
   "trustlessity": {
     "level": 2,
     "privacy": false
   },
-  "summary": "Gnoma, an unofficial explorer for Anoma settlements, the shielded pool and the XAN token. Its bundle is minified with no source map and no public repository of its own was found (the site says its repository is not public yet), so it stays at Level 2. When it opens it also calls an API at exploreanoma.com and loads Google Fonts, and it relies on that server for its data.",
+  "summary": "Gnoma, an unofficial explorer for Anoma settlements, the shielded pool and the XAN token. Its bundle is minified with no source map and no public repository of its own was found (the site says its repository is private), so it stays at Level 2. On opening it calls the exploreanoma.com API and relies on that server for its data. Its Coffee tipping feature also reaches AnomaPay's payment server.",
   "operations": [
     {
       "name": "View overview, latest settlements and analytics",
       "trustlessity": {
         "level": 1
       },
-      "note": "Data comes from the exploreanoma.com API, a centralised backend."
+      "note": "Data comes from the exploreanoma.com API, a centralised backend; nothing checks it."
     },
     {
       "name": "Read chain data through public RPC endpoints",
       "trustlessity": {
         "level": 1
       },
-      "note": "RPC URLs are named in the bundle; no light client checks the answers."
+      "note": "RPC URLs (PublicNode, dRPC, BlastAPI, Nodies and others) are named in the bundle; no light client checks the answers."
+    },
+    {
+      "name": "Send a private tip (Coffee) through AnomaPay",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Wallet pay goes through AnomaPay's payment server (pay.v2.prod.heliax.app); the code is a minified bundle with no public source."
     }
   ],
   "connections": [
@@ -38,21 +46,21 @@
       "trustlessity": {
         "level": 1
       },
-      "note": "Overview, recent-transactions and name data fetched when the page opens, and retried."
+      "note": "Overview and recent-transactions fetched when the page opens, and retried. A bundled fallback overview is used when it fails."
     },
     {
-      "name": "Public RPC endpoints (1rpc.io, dRPC, PublicNode and others)",
+      "name": "Public RPC endpoints (1rpc.io, dRPC, PublicNode, BlastAPI, Nodies and others)",
       "trustlessity": {
         "level": 1
       },
       "note": "Named in the bundle for chain reads, without a light client."
     },
     {
-      "name": "Google Fonts",
+      "name": "AnomaPay (anomapay.app, pay.v2.prod.heliax.app)",
       "trustlessity": {
         "level": 1
       },
-      "note": "Fetched when the page opens, with no integrity hash; tells Google the visit."
+      "note": "Named in the Coffee and wallet-pay code; not requested when the page opens, only reached from the tipping feature."
     }
   ]
 }
