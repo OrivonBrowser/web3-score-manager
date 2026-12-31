@@ -1,0 +1,49 @@
+{
+  "subject": "website",
+  "ids": [
+    "cid:bafybeib3vvyr5mwemwp5isl3vcnbinf54cqgquq5nqgwlpsr5ocvcbpbpy"
+  ],
+  "names": [
+    "resupply.eth"
+  ],
+  "name": "Resupply",
+  "evaluated": "2026-12-31",
+  "trustlessity": {
+    "level": 2,
+    "privacy": false
+  },
+  "summary": "Resupply's stablecoin app. No public source was found for this frontend: the project's public repository holds its smart contracts only, so it stays at Level 2. When it opens it reads chain data from a dRPC endpoint and contacts WalletConnect's servers. The liquidity pools page also reads yields from Yearn's Kong API and price data from DefiLlama and Curve's price API. What it reaches after a wallet connects was not checked.",
+  "connections": [
+    {
+      "name": "RPC endpoint (dRPC: lb.drpc.live)",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Read without a light client. Polled about once a second from page open."
+    },
+    {
+      "name": "Price APIs (DefiLlama's coins.llama.fi, Curve's prices.curve.finance)",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Centralised sources named in the build's code. The liquidity pools page fetches Curve Lend market data from prices.curve.finance; not requested in the 20-second open."
+    },
+    {
+      "name": "Yearn Kong API (kong.yearn.fi)",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "The liquidity pools page fetches vault yield data from it. Data only, no code. Not requested at page open."
+    },
+    {
+      "name": "WalletConnect's servers (pulse.walletconnect.org, api.web3modal.org)",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Contacted when the page opens, before any wallet is connected."
+    }
+  ],
+  "evidence": [
+    "https://github.com/resupplyfi/resupply"
+  ]
+}
