@@ -2,13 +2,14 @@
   "subject": "website",
   "ids": [
     "cid:bafybeifegdvmd64g5f6gmqx236ca47u4uh62jfufcf74hlwqmczt5bgssi",
-    "cid:bafybeic4sogxak53vh37u6zzwjvvbuz6rugsf5xptu4w4ue42wvqppirxy"
+    "cid:bafybeic4sogxak53vh37u6zzwjvvbuz6rugsf5xptu4w4ue42wvqppirxy",
+    "cid:bafybeiclw47vd5f37e6lgf445ntbdl7pwe7xmp7nvdwuwwhxdbgt2imvye"
   ],
   "names": [
     "merklejapan.eth"
   ],
   "name": "Merkle Japan",
-  "evaluated": "2026-11-25",
+  "evaluated": "2026-12-31",
   "trustlessity": {
     "level": 2,
     "privacy": false
