@@ -1,35 +1,94 @@
 {
   "subject": "website",
   "ids": [
-    "cid:bafybeie3wqowzwcarfol7sfo27rbwi5ygstz2ucgbq7f6esgawnzumr7ru"
+    "cid:bafybeie3wqowzwcarfol7sfo27rbwi5ygstz2ucgbq7f6esgawnzumr7ru",
+    "cid:bafybeignfepuo62udrj4qch4ixcdf6qpfg5ssteah46ywiuooq523xhdki"
   ],
   "names": [
     "croptop.eth"
   ],
   "name": "Croptop",
-  "evaluated": "2026-10-05",
+  "evaluated": "2026-12-31",
   "trustlessity": {
     "level": 2,
     "privacy": false
   },
-  "summary": "Croptop's site, a page built with Planet's Croptop template, whose source is public (no licence file). It is not Level 3: when it opens it loads Plausible's analytics script. It also reads from juicebox.center.",
+  "summary": "Croptop's site, a Planet-built page with a posting and payment feature, whose source is public on GitHub (no licence file seen). It is not Level 3: when it opens it loads Plausible's analytics script, with no integrity hash. It is not Level 4: it reads chain data and prices from centralised servers and sends transactions through a relay API.",
+  "operations": [
+    {
+      "name": "Reading posts and the feed",
+      "trustlessity": {
+        "level": 2
+      },
+      "note": "Served from the build's own files."
+    },
+    {
+      "name": "Reading chain data through juicebox.center RPC",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "RPC reads without a light client; answers are not verified."
+    },
+    {
+      "name": "Reading project data from Bendystraw indexer",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Centralised indexer."
+    },
+    {
+      "name": "Reading ETH price from juicebox.money",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Passive read from a centralised API."
+    },
+    {
+      "name": "Sending a post transaction through Relayr",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Bundles are submitted to api.relayr.ba5ed.com, a centralised service."
+    }
+  ],
   "connections": [
     {
       "name": "Plausible analytics (plausible.io)",
       "trustlessity": {
         "level": 1
       },
-      "note": "Loaded when the page opens, without asking."
+      "note": "Script loaded when the page opens, without asking and without an integrity hash."
     },
     {
-      "name": "Juicebox data (juicebox.center)",
+      "name": "Juicebox RPC and data (juicebox.center)",
       "trustlessity": {
         "level": 1
       },
-      "note": "One centralised source."
+      "note": "Centralised RPC endpoints for several chains."
+    },
+    {
+      "name": "Bendystraw indexer (bendystraw.xyz)",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Centralised indexer. Not seen in the 20-second load."
+    },
+    {
+      "name": "Relayr API (api.relayr.ba5ed.com)",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Transaction relay service, used when posting."
+    },
+    {
+      "name": "Juicebox price API (juicebox.money)",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "ETH price read from a centralised API."
     }
   ],
   "evidence": [
-    "https://github.com/Planetable/SiteTemplateCroptop"
+    "https://github.com/mejango/croptop"
   ]
 }
