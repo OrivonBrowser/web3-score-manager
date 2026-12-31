@@ -3,13 +3,14 @@
   "ids": [
     "cid:bafybeif2kurqnxedktcjlqisxjcepll5ijvbrq24ztip4tvlwpsnz47d6q",
     "cid:bafybeiec2rrgw755v4c3ffebd7dhechi2qckhmugg3roy7azi5lk4imu4e",
-    "cid:bafybeig2dazsf72nc2d4ib6sm52mv62g5slqpqujvpvabeljmijz2pb25m"
+    "cid:bafybeig2dazsf72nc2d4ib6sm52mv62g5slqpqujvpvabeljmijz2pb25m",
+    "cid:bafybeiasa4z2ijmkbg7l6mtraq3sareb5xmer6rxcx275iygk6q2nknx2i"
   ],
   "names": [
     "railoxide.eth"
   ],
   "name": "RailOxide",
-  "evaluated": "2026-12-05",
+  "evaluated": "2026-12-31",
   "trustlessity": {
     "level": 4,
     "privacy": true
