@@ -2,46 +2,43 @@
   "subject": "website",
   "ids": [
     "cid:bafybeiherjqput5zo4zs3aolffoydi7cfdnsu7x3stm4buhs2c4njfjoem",
-    "cid:bafybeiddxeunmlpkteirztzmod4ndlon6krxc4z5ko5l3zk23qiykbpvlm"
+    "cid:bafybeiddxeunmlpkteirztzmod4ndlon6krxc4z5ko5l3zk23qiykbpvlm",
+    "cid:bafybeihpcmrbjhhyawycvolwmjlr6ybu6jvjdb55xjewfxz4vbyxbsnvkq"
   ],
   "names": [
     "benwoodall.eth"
   ],
   "name": "Ben Woodall",
-  "evaluated": "2026-12-02",
+  "evaluated": "2026-12-31",
   "trustlessity": {
-    "level": 2,
-    "privacy": false
+    "level": 4,
+    "privacy": true
   },
-  "summary": "Ben Woodall's personal site and blog. It stays at Level 2 because it loads the ethers library from cdnjs.cloudflare.com with no integrity hash when it opens, code the CDN can change at any time. It also reads Ethereum through ethereum.publicnode.com, resolves names through ensdata.net and loads avatars from euc.li.",
-  "connections": [
+  "summary": "Ben Woodall's personal site and blog, served as plain HTML, CSS and one unminified script, so its files are their own public source. It opens with no request outside its own files and runs no external code. It reaches Level 4 with privacy because it connects to nothing and its only scripts are a theme switch and a menu. Links to other sites are followed only when the visitor clicks.",
+  "operations": [
     {
-      "name": "ethers from cdnjs.cloudflare.com",
+      "name": "Reading pages and blog posts",
       "trustlessity": {
-        "level": 1
+        "level": 4,
+        "privacy": true
       },
-      "note": "Script loaded as code when the page opens, with no integrity hash."
+      "note": "Static HTML served from the build's own files; no network request."
     },
     {
-      "name": "Ethereum RPC (ethereum.publicnode.com)",
+      "name": "Light/dark theme switch",
       "trustlessity": {
-        "level": 1
+        "level": 4,
+        "privacy": true
       },
-      "note": "Chain reads when the page opens, without a light client."
+      "note": "assets/js/site.js and a small inline script; the choice is saved in localStorage only."
     },
     {
-      "name": "ENS data API (ensdata.net, api.ensdata.net)",
+      "name": "Navigation menu",
       "trustlessity": {
-        "level": 1
+        "level": 4,
+        "privacy": true
       },
-      "note": "Name lookups for the signers list when the page opens."
-    },
-    {
-      "name": "Avatar images (euc.li)",
-      "trustlessity": {
-        "level": 1
-      },
-      "note": "Fetched when the page opens."
+      "note": "Hamburger menu added by site.js; local only."
     }
   ]
 }
