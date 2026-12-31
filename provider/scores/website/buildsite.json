@@ -1,18 +1,19 @@
 {
   "subject": "website",
   "ids": [
-    "cid:bafybeifuyvntplhsf4rs7bfawvljdatypr4ttwfnfqlaqew334bermd7mq"
+    "cid:bafybeifuyvntplhsf4rs7bfawvljdatypr4ttwfnfqlaqew334bermd7mq",
+    "cid:bafybeigeubltx5eezpkuvm57g5nlzo5ova5cz3u4c2fk3ozhplxekf3pva"
   ],
   "names": [
     "buildsite.eth"
   ],
   "name": "buildsite.eth",
-  "evaluated": "2026-10-18",
+  "evaluated": "2026-12-31",
   "trustlessity": {
     "level": 3,
     "privacy": false
   },
-  "summary": "A wizard that turns an ENS name into an IPFS-hosted site. Its source is public (MIT). It runs no third-party code, which is Level 3. It is not Level 4: when it opens it loads Google Fonts and Reown fonts, calls a visit-counter worker, and its bundled wallet library calls WalletConnect and Coinbase.",
+  "summary": "A wizard that turns an ENS name into an IPFS-hosted site. Its source is public (MIT). It runs no third-party code, which is Level 3. It is not Level 4: when it opens it loads Google Fonts and Reown fonts, calls a visit-counter worker, and its bundled wallet library calls WalletConnect and Coinbase. Its build and preview pages also name a centralized IPFS gateway.",
   "connections": [
     {
       "name": "Visit counter (buildsite-count.dmpay.workers.dev)",
@@ -40,7 +41,14 @@
       "trustlessity": {
         "level": 1
       },
-      "note": "Fetched when the page opens; tells Google the visit."
+      "note": "Fetched when the page opens, by the embedded ensgiant page; tells Google the visit."
+    },
+    {
+      "name": "IPFS gateway (ipfs.hectormorel.xyz)",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "New. Named in the build and preview pages' code as the gateway for published-site URLs; not requested when the page opens."
     }
   ],
   "evidence": [
