@@ -3,18 +3,49 @@
   "ids": [
     "cid:bafybeigylsl773llsmba2yzl3myzffvowxiksqpzbmnb6xlhhlw4phkllq",
     "cid:bafybeih5imtjxp544g4nsnlcueomey7fhgwvczbzxa7mwavrbkumj7zt6u",
-    "cid:bafybeihjacgjekulc72mjz3jh2jxpoephsjt4ufi37l2ryvptnjxk5crmi"
+    "cid:bafybeihjacgjekulc72mjz3jh2jxpoephsjt4ufi37l2ryvptnjxk5crmi",
+    "cid:bafybeifcyduquoktwuxcrrim7smxlocejc66mm6klkjxuuzxkg6xchsh5i"
   ],
   "names": [
     "dnssec.steg.eth"
   ],
   "name": "EIP-7951 DNSSEC Solutions",
-  "evaluated": "2026-12-05",
+  "evaluated": "2026-12-31",
   "trustlessity": {
     "level": 2,
     "privacy": false
   },
-  "summary": "A demo site for EIP-7951 P-256 DNSSEC verification with ENS, now with a post-quantum import demo. The linked steg-eth repository holds the contracts and demos but no front end matching this build, and the site is a minified bundle, so it stays Level 2. Its bundled wallet libraries also send telemetry to MetaMask and Coinbase when the page opens.",
+  "summary": "A demo site for EIP-7951 P-256 DNSSEC verification with ENS, with a post-quantum import demo. It stays Level 2: the build is a minified Next.js bundle and no public front-end source matching it is named by its files. Its bundled wallet libraries send telemetry to MetaMask and Coinbase on load, and the post-quantum demo asks a staging DoH server for DNS data.",
+  "operations": [
+    {
+      "name": "Gasless DNSSEC resolution demo (CCIP-Read)",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Minified bundle with no matching public source; proofs come from an off-chain gateway."
+    },
+    {
+      "name": "On-chain DNSSEC import and gas comparison",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Minified bundle with no matching public source."
+    },
+    {
+      "name": "Post-quantum (ML-DSA-44) DNSSEC import",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Fetches the DNS chain from a staging DoH server, then registers the key on Sepolia."
+    },
+    {
+      "name": "TLD oracle app (Sepolia)",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Minified bundle with no matching public source."
+    }
+  ],
   "connections": [
     {
       "name": "MetaMask SDK analytics (mm-sdk-analytics.api.cx.metamask.io)",
@@ -29,6 +60,13 @@
         "level": 1
       },
       "note": "Pings from the bundled wallet library when the page opens."
+    },
+    {
+      "name": "Post-quantum DoH server (pq-doh-stage.exe.xyz/dns-query)",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Named in the pq-import page code: a centralized staging DNS-over-HTTPS server whose answers nothing here checks."
     }
   ]
 }
