@@ -3,13 +3,14 @@
   "ids": [
     "cid:bafybeieloefe5xrvk5cdl6qf366ksv3x52y4o2n3pokpkb66yq3q5j7mty",
     "cid:bafybeieskn5naaookcu64rkz2ubt7n577iha3wbujbi5we5xvlqacbljd4",
-    "cid:bafybeihomgv36zatg3tgwspmrg7tflfsuj5vtjizji7zutas4vrssj6ueq"
+    "cid:bafybeihomgv36zatg3tgwspmrg7tflfsuj5vtjizji7zutas4vrssj6ueq",
+    "cid:bafybeiau23lfp2eh4sid4dekox3m2g7ua6q3du7qcemkvzwtdfdvjsqidm"
   ],
   "names": [
     "mysticryuujin.eth"
   ],
   "name": "Chase Wright",
-  "evaluated": "2026-11-30",
+  "evaluated": "2026-12-31",
   "trustlessity": {
     "level": 4,
     "privacy": true
