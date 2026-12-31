@@ -1,13 +1,14 @@
 {
   "subject": "website",
   "ids": [
-    "cid:bafybeigcm37dmt23dcsyd4akr22fbqj67g4zaaiez5jpgrvuqy2onwamga"
+    "cid:bafybeigcm37dmt23dcsyd4akr22fbqj67g4zaaiez5jpgrvuqy2onwamga",
+    "cid:bafybeidfca42gvouca5jpa6dkcbt2byioxsj7oxvq3fg4dbnyjpt4g7h5q"
   ],
   "names": [
     "mandalas.eth"
   ],
   "name": "Mandalas",
-  "evaluated": "2026-10-05",
+  "evaluated": "2026-12-31",
   "trustlessity": {
     "level": 3,
     "privacy": false
