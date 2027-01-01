@@ -57,7 +57,7 @@ export interface TreeRun {
 }
 
 export function newTreeRun(entries: readonly ContractEntry[]): TreeRun {
-  return { memo: new Map(), slugs: new Map(entries.map((e) => [e.slug, e.id])) };
+  return { memo: new Map(), slugs: new Map(entries.flatMap((e) => (e.slug === undefined ? [] : [[e.slug, e.id]]))) };
 }
 
 type Report = (outcome: ContractOutcome) => Promise<void>;
@@ -290,6 +290,7 @@ async function stages(w: Walk, node: Node, depth: number): Promise<Standing> {
   label = slug;
   const what: ContractWhat = { identifier: facts.identifier, codeHash: facts.codeHash, basis: facts.verified ? "verified" : facts.reason };
   const given = shouldSkipContract(state, node.id, what, config.maxAttempts);
+  if (given && before?.status === "declined") return waits("the owner discarded its verdict, which is not made again for this code", true);
   if (given && before?.status === "failed") return waits("unchanged since its last verdict", true);
 
   // A verdict that stands is still looked at again: the reads of its proofs, and what it relies on, may have changed.
@@ -433,6 +434,6 @@ export async function judgeTree(env: ContractEnv, run: TreeRun, entry: ContractE
   const known = run.memo.get(entry.id);
   if (known !== undefined && known !== "busy") return {};
   const walk: Walk = { env, run, now, report, reached: new Set() };
-  await visit(walk, { id: entry.id, slug: entry.slug, own: entry.own === true }, 0);
+  await visit(walk, { id: entry.id, ...(entry.slug === undefined ? {} : { slug: entry.slug }), own: entry.own === true }, 0);
   return walk.unavailable === undefined ? {} : { unavailable: walk.unavailable };
 }

@@ -53,15 +53,21 @@ export interface JudgeParams {
   name: string;
   cid: string;
   today: string;
+  /** A site never judged: the prompt then says that there is no earlier evaluation. */
+  first?: boolean;
 }
+
+/** The only words the prompt of a site never judged holds that the prompt of a judged one does not. */
+export const NO_EARLIER_EVALUATION =
+  "Attila has never judged this site: there is no `previous-evaluation.json` and no `previous/`, `facts.md` lists no added, removed or changed files, `sameAsBefore` is false, and `name` is the site's own name for itself, as its page shows it. `repositories.json` is there instead.\n\n";
 
 /** The name and CID are values the watch has validated, never site text; they are the only things put into the prompt. */
 export function renderPrompt(template: string, p: JudgeParams): string {
-  const names = p.name.split(", ");
-  if (names.length < 1 || !names.every(isWatchedName)) throw new Error("the name is not a watched name");
+  const fixed = `ipfs://${p.cid}`;
+  if (p.name !== fixed && !p.name.split(", ").every(isWatchedName)) throw new Error("the name is not a watched name");
   if (!/^[a-z0-9]{10,100}$/.test(p.cid)) throw new Error("the CID is not a plain lowercase string");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(p.today)) throw new Error("today is not a date");
-  return template.replaceAll("{{name}}", p.name).replaceAll("{{cid}}", p.cid).replaceAll("{{today}}", p.today);
+  return template.replaceAll("{{earlier}}", p.first === true ? NO_EARLIER_EVALUATION : "").replaceAll("{{name}}", p.name).replaceAll("{{cid}}", p.cid).replaceAll("{{today}}", p.today);
 }
 
 /** The website judge's schema as one line of JSON, as `--json-schema` takes it. A contract's is `readContractSchema` (contract-judge.ts). */

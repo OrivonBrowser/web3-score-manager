@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Sign in - Attila</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23245fc4'/%3E%3Cpath d='M8 3l4 10h-2.2L8 7.6 6.2 13H4z' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/login.js"></script>
+</head>
+<body class="signin">
+<main>
+  <h1>Attila</h1>
+  <p class="muted">The Web3 Score bot of Orivon.</p>
+  <form id="form" method="post" action="/login">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+    <button type="submit" class="primary">Sign in</button>
+    <p id="problem" class="problem" role="alert"></p>
+  </form>
+</main>
+</body>
+</html>

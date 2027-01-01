@@ -1,0 +1,42 @@
+[Unit]
+Description=Attila panel: see and steer the Attila watch (behind the web server)
+Documentation=https://github.com/OrivonBrowser/web3-score-manager/blob/main/watch/README.md
+After=network.target
+
+[Service]
+User=attila-panel
+Group=attila-panel
+ExecStart=/usr/local/bin/node --no-warnings /opt/attila-watch/app/watch/panel/server.ts
+Environment=VIEW_DIR=/var/lib/attila-panel/view
+Environment=REQUESTS_DIR=/var/lib/attila-panel/requests
+# PANEL_ORIGIN, PANEL_PORT and PANEL_LOGIN_COMMAND, when they differ from the defaults.
+EnvironmentFile=-/etc/attila-panel/panel.env
+LoadCredential=password:/etc/attila-panel/password
+Restart=on-failure
+RestartSec=5
+MemoryMax=250M
+# It is on the internet and holds no secret but its password: it can write requests, and nothing else on the server.
+ProtectSystem=strict
+ReadWritePaths=/var/lib/attila-panel/requests
+InaccessiblePaths=-/etc/attila-watch -/var/lib/attila-watch -/var/attila-jobs
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

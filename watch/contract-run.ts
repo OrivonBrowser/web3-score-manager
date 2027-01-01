@@ -29,8 +29,8 @@ export const INTAKE_FILE = path.join("watch", "contracts.json");
 export interface ContractEntry {
   /** `caip10:eip155:<chain id>:0x<40 lowercase hex>`. */
   id: string;
-  /** The evaluation's file name, `provider/scores/operation/<slug>.json`. */
-  slug: string;
+  /** The evaluation's file name, `provider/scores/operation/<slug>.json`; without one it is made from the contract's name and address. */
+  slug?: string;
   /** Orivon's publisher's own contract: its summary then ends "Judged here by its publisher". */
   own?: true;
 }
@@ -122,6 +122,10 @@ export type ContractOutcome =
 export interface ContractRunIo {
   say: (message: string) => Promise<boolean>;
   persist: () => void;
+  /** A contract that was neither filed nor failed: it could not be read now, or holds no code. */
+  idle?: (id: string, why: string) => void;
+  /** One line for the panel on each contract that was filed or failed. */
+  tell?: (event: { kind: "scored" | "review" | "failed"; key: string; title: string; text: string; levelBefore?: number; levelAfter?: number; url?: string }) => void;
 }
 
 /** A verdict that landed on main: the run publishes Attila once for all of them, then tells the owner. */
@@ -148,12 +152,28 @@ export async function runContracts(env: ContractEnv, entries: ContractEntry[], i
   const report = async (outcome: ContractOutcome): Promise<void> => {
     const stamp = new Date().toISOString();
     if (outcome.kind === "idle") {
-      if (outcome.quiet !== true) log(`contract ${outcome.slug}: ${outcome.why}`);
+      if (outcome.quiet !== true) {
+        log(`contract ${outcome.slug}: ${outcome.why}`);
+        io.idle?.(outcome.id, outcome.why);
+      }
       return;
     }
     if (outcome.kind === "done") {
       recordContractDone(state, outcome.id, outcome.what, outcome.message.action === "apply" ? "applied" : "held", stamp, outcome.branch, outcome.record);
       io.persist();
+      {
+        const { action, oldEval, newEval, reasons, commitUrl, compareUrl } = outcome.message;
+        const url = action === "apply" ? commitUrl : compareUrl;
+        io.tell?.({
+          kind: action === "apply" ? "scored" : "review",
+          key: `operation:${outcome.id}`,
+          title: newEval.name,
+          text: action === "apply" ? (oldEval === undefined ? "was scored for the first time." : "was scored again.") : `waits for you: ${reasons.join("; ")}.`,
+          ...(oldEval === undefined ? {} : { levelBefore: oldEval.trustlessity.level }),
+          levelAfter: newEval.trustlessity.level,
+          ...(url === undefined ? {} : { url }),
+        });
+      }
       if (outcome.message.action === "apply") {
         const { oldEval, newEval } = outcome.message;
         const was = oldEval === undefined ? "first verdict" : oldEval.trustlessity.level === newEval.trustlessity.level ? "unchanged" : `was ${oldEval.trustlessity.level}`;
@@ -168,6 +188,7 @@ export async function runContracts(env: ContractEnv, entries: ContractEntry[], i
     const failure = recordContractFailure(state, outcome.id, outcome.what, outcome.reason, stamp, config.maxAttempts, outcome.relies);
     io.persist();
     log(`contract ${outcome.slug}: failed: ${clip(outcome.reason)}`);
+    io.tell?.({ kind: "failed", key: `operation:${outcome.id}`, title: outcome.slug, text: `could not be verified: ${outcome.reason}` });
     if (failure.notify && (await io.say(formatContractFailure({ name: outcome.slug, id: outcome.id, reason: outcome.reason, attempts: failure.attempts, givingUp: failure.givingUp, dryRun: config.dryRun })))) {
       markContractNotified(state, outcome.id);
       io.persist();

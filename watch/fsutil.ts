@@ -1,11 +1,11 @@
 import { closeSync, constants, fstatSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-/** Reads a regular file without following a symlink at the last component; null when it is anything else or too big. */
+/** Reads a regular file without following a symlink at the last component; null when it is anything else or too big. A named pipe in its place is not waited on. */
 export function readRegularFile(file: string, maxBytes: number): Buffer | null {
   let fd: number;
   try {
-    fd = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW);
+    fd = openSync(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   } catch {
     return null;
   }

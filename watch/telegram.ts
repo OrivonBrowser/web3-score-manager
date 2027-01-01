@@ -67,6 +67,8 @@ export interface JudgedMessage {
   oldEval: SourceEvaluation;
   newEval: SourceEvaluation;
   verdict: Verdict;
+  /** The site was never judged: there is no earlier level to show. */
+  first?: boolean;
   action: "apply" | "hold";
   reasons: string[];
   commitUrl?: string;
@@ -85,22 +87,21 @@ export interface JudgedMessage {
 export function formatJudged(m: JudgedMessage): string {
   const first = m.name.split(", ")[0] ?? m.name;
   const blocks: Block[] = [
-    { plain: `Attila re-judged ${m.name}`, wrap: (e) => `🛰 <b>${e}</b>`, fixed: true },
+    { plain: m.first === true ? `Attila judged ${m.name} for the first time` : `Attila re-judged ${m.name}`, wrap: (e) => `🛰 <b>${e}</b>`, fixed: true },
     { plain: shortCid(m.cid), wrap: (e) => `New build <code>${e}</code>`, fixed: true },
     text(""),
-    { plain: `judged ${m.oldEval.evaluated}`, wrap: (e) => `<b>Before</b> · ${e}`, fixed: true },
-    levelLine(m.oldEval),
-    ...(m.oldEval.summary ? [quote(m.oldEval.summary)] : []),
-    text(""),
+    ...(m.first === true
+      ? []
+      : [{ plain: `judged ${m.oldEval.evaluated}`, wrap: (e: string) => `<b>Before</b> · ${e}`, fixed: true }, levelLine(m.oldEval), ...(m.oldEval.summary ? [quote(m.oldEval.summary)] : []), text("")]),
     {
-      plain: `${m.newEval.evaluated} · ${direction(m.oldEval.trustlessity.level, m.newEval.trustlessity.level)}`,
+      plain: `${m.newEval.evaluated} · ${m.first === true ? "first verdict" : direction(m.oldEval.trustlessity.level, m.newEval.trustlessity.level)}`,
       wrap: (e) => `<b>Now</b> · ${e}`,
       fixed: true,
     },
     levelLine(m.newEval),
     ...(m.newEval.summary ? [quote(m.newEval.summary)] : []),
   ];
-  if (m.verdict.changes !== "") blocks.push(text(""), bold("What changed"), text(m.verdict.changes));
+  if (m.verdict.changes !== "") blocks.push(text(""), bold(m.first === true ? "What it does" : "What changed"), text(m.verdict.changes));
   const connections = m.newEval.connections ?? [];
   if (connections.length > 0) blocks.push(text(""), bold("🔌 Connections"), ...bullets(connections, "L"));
   const operations = m.newEval.operations ?? [];
@@ -260,6 +261,35 @@ export function formatJudgeUnavailable(message: string): string {
     text(message),
     text("No build lost a try; the next run judges the ones still waiting.", true),
   ]);
+}
+
+/** A short message with a bold first line. */
+export function formatNotice(title: string, message: string): string {
+  return render([{ plain: title, wrap: (e) => `⚠️ <b>${e}</b>`, fixed: true }, text(message)]);
+}
+
+export interface IntegrationMessage {
+  name: string;
+  /** Its level before; absent for a first verdict. */
+  before?: number;
+  level: number;
+  privacy: boolean;
+  summary: string;
+  held: boolean;
+  reasons: string[];
+  url?: string;
+}
+
+export function formatIntegrationJudged(m: IntegrationMessage): string {
+  const blocks: Block[] = [
+    { plain: `Attila judged the integration ${m.name}`, wrap: (e) => `🛰 <b>${e}</b>`, fixed: true },
+    levelLine({ trustlessity: { level: m.level, privacy: m.privacy } }),
+    text(m.before === undefined ? "first verdict" : direction(m.before, m.level), true),
+    quote(m.summary),
+  ];
+  if (m.held) blocks.push(bold("⏸ Waiting for your review"), ...m.reasons.map((r) => text(`• ${r}`)));
+  if (m.url !== undefined) blocks.push({ plain: "", wrap: () => `🔗 <a href="${escAttr(m.url!)}">${m.held ? "Review" : "Commit"}</a>`, fixed: true });
+  return render(blocks);
 }
 
 export function formatPublishFailure(message: string): string {

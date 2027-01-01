@@ -74,11 +74,20 @@ export interface CommitInput {
   extra?: { file: string; content: string }[];
 }
 
-/** Writes the evaluation and its extra files, runs `check` on the clone, and commits them. A judgement that fails `check` is undone. */
-export async function commitEvaluation(config: Config, input: CommitInput): Promise<string> {
-  const files = [{ file: input.file, content: input.content }, ...(input.extra ?? [])];
+/** A file to write, or to delete when `content` is null. */
+export interface FileChange {
+  file: string;
+  content: string | null;
+}
+
+/** Makes the changes, runs `check` on the clone, and commits them. Changes that fail `check` are undone. */
+export async function commitFiles(config: Config, files: readonly FileChange[], messages: readonly string[]): Promise<string> {
   const relative = files.map((one) => path.relative(config.repoDir, one.file));
   for (const one of files) {
+    if (one.content === null) {
+      rmSync(one.file);
+      continue;
+    }
     mkdirSync(path.dirname(one.file), { recursive: true });
     writeFileSync(one.file, one.content);
   }
@@ -89,9 +98,15 @@ export async function commitEvaluation(config: Config, input: CommitInput): Prom
     const lines = (check.stderr || check.stdout).trim().split("\n").slice(0, 5).join("; ");
     throw new GitError(`the judgement does not pass check: ${lines.slice(0, 400)}`);
   }
-  await git(config, ["add", "--", ...relative]);
-  await git(config, ["commit", "-q", "-m", input.subject, "-m", input.body, "-m", "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"]);
+  await git(config, ["add", "-A", "--", ...relative]);
+  await git(config, ["commit", "-q", ...messages.flatMap((m) => ["-m", m])]);
   return headSha(config);
+}
+
+/** Commits an evaluation a judge model wrote, with its extra files. */
+export async function commitEvaluation(config: Config, input: CommitInput): Promise<string> {
+  const files = [{ file: input.file, content: input.content }, ...(input.extra ?? [])];
+  return commitFiles(config, files, [input.subject, input.body, "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"]);
 }
 
 /** Pushes HEAD to main; a rejected push is fetched, rebased onto origin/main and checked again, up to three times. */

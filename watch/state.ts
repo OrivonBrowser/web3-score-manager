@@ -3,7 +3,8 @@ import path from "node:path";
 import type { ProofRecord } from "./contract-proof.ts";
 import { writeFileAtomic } from "./fsutil.ts";
 
-export type SiteStatus = "applied" | "held" | "failed" | "rejected";
+/** `declined`: the owner discarded the judgement of this build, so the watch does not make it again. */
+export type SiteStatus = "applied" | "held" | "failed" | "rejected" | "declined";
 
 export interface SiteState {
   cid: string;
@@ -49,18 +50,60 @@ export interface ContractState extends Partial<ContractRecord> {
   notified: boolean;
 }
 
+/** What the watch last did for one integration, keyed by its target: `builtin:<row>` or `<site>#<declaration id>`. `cid` is the identifier it was judged under. */
+export interface IntegrationState extends SiteState {
+  /** The evaluation file, `provider/scores/integration/<slug>.json`. */
+  slug?: string;
+  name?: string;
+  /** What it is: `wallet account`, `tunnel`... as its declaration says it. */
+  type?: string;
+}
+
+/** What a followed site offered when its integrations were last read. */
+export interface OfferState {
+  /** The build that was read, `cid:...`. */
+  cid: string;
+  at: string;
+  /** Targets of what it offers, `<site>#<declaration id>`. */
+  targets: string[];
+  /** Why none could be read, for the owner. */
+  problem?: string;
+  attempts: number;
+}
+
 export interface State {
   sites: Record<string, SiteState>;
   contracts: Record<string, ContractState>;
+  integrations: Record<string, IntegrationState>;
+  offers: Record<string, OfferState>;
+  /** Keys the owner asked to verify now and the watch has not got to, oldest first. */
+  asked: string[];
   pendingPublish?: boolean;
   lastRunError?: { at: string; message: string };
 }
 
-const STATUSES: readonly string[] = ["applied", "held", "failed", "rejected"];
+const STATUSES: readonly string[] = ["applied", "held", "failed", "rejected", "declined"];
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function emptyState(): State {
-  return { sites: {}, contracts: {} };
+  return { sites: {}, contracts: {}, integrations: {}, offers: {}, asked: [] };
+}
+
+const entriesOf = (value: unknown): [string, unknown][] => (typeof value === "object" && value !== null ? Object.entries(value) : []);
+
+function siteStateOf(value: unknown): SiteState | undefined {
+  const s = value as Partial<SiteState> | null;
+  if (!s || typeof s.cid !== "string" || !STATUSES.includes(s.status as string)) return undefined;
+  return {
+    cid: s.cid,
+    status: s.status as SiteStatus,
+    attempts: typeof s.attempts === "number" ? s.attempts : 0,
+    firstSeen: typeof s.firstSeen === "string" ? s.firstSeen : "",
+    lastTry: typeof s.lastTry === "string" ? s.lastTry : "",
+    notified: s.notified === true,
+    ...(typeof s.lastError === "string" ? { lastError: s.lastError } : {}),
+    ...(typeof s.branch === "string" ? { branch: s.branch } : {}),
+  };
 }
 
 /** Reads the state file; a missing or damaged file is an empty state, never a crash. */
@@ -74,22 +117,21 @@ export function loadState(stateDir: string): State {
   if (typeof value !== "object" || value === null) return emptyState();
   const raw = value as Record<string, unknown>;
   const state = emptyState();
-  if (typeof raw.sites === "object" && raw.sites !== null) {
-    for (const [name, site] of Object.entries(raw.sites as Record<string, unknown>)) {
-      const s = site as Partial<SiteState> | null;
-      if (!s || typeof s.cid !== "string" || !STATUSES.includes(s.status as string)) continue;
-      state.sites[name] = {
-        cid: s.cid,
-        status: s.status as SiteStatus,
-        attempts: typeof s.attempts === "number" ? s.attempts : 0,
-        firstSeen: typeof s.firstSeen === "string" ? s.firstSeen : "",
-        lastTry: typeof s.lastTry === "string" ? s.lastTry : "",
-        notified: s.notified === true,
-        ...(typeof s.lastError === "string" ? { lastError: s.lastError } : {}),
-        ...(typeof s.branch === "string" ? { branch: s.branch } : {}),
-      };
-    }
+  for (const [name, site] of entriesOf(raw.sites)) {
+    const s = siteStateOf(site);
+    if (s !== undefined) state.sites[name] = s;
   }
+  for (const [target, value] of entriesOf(raw.integrations)) {
+    const s = siteStateOf(value);
+    const v = value as Partial<IntegrationState>;
+    if (s !== undefined) state.integrations[target] = { ...s, ...(isText(v.slug) ? { slug: v.slug } : {}), ...(isText(v.name) ? { name: v.name } : {}), ...(isText(v.type) ? { type: v.type } : {}) };
+  }
+  for (const [site, value] of entriesOf(raw.offers)) {
+    const o = value as Partial<OfferState> | null;
+    if (!o || !isText(o.cid) || !Array.isArray(o.targets) || !o.targets.every(isText)) continue;
+    state.offers[site] = { cid: o.cid, at: isText(o.at) ? o.at : "", targets: o.targets, attempts: typeof o.attempts === "number" ? o.attempts : 0, ...(isText(o.problem) ? { problem: o.problem } : {}) };
+  }
+  if (Array.isArray(raw.asked)) state.asked = raw.asked.filter(isText);
   if (typeof raw.contracts === "object" && raw.contracts !== null) {
     for (const [id, contract] of Object.entries(raw.contracts as Record<string, unknown>)) {
       const c = contract as Partial<ContractState> | null;
@@ -153,9 +195,13 @@ export function saveState(stateDir: string, state: State): void {
 
 /** A held build waits for the owner; a failed or rejected one is retried until it has used its attempts. */
 export function shouldSkip(state: State, name: string, cid: string, maxAttempts: number): boolean {
-  const entry = state.sites[name];
+  return skips(state.sites[name], cid, maxAttempts);
+}
+
+/** The same for any map of `SiteState`: a judgement that waits for the owner, or that the owner turned down, is not made again. */
+export function skips(entry: SiteState | undefined, cid: string, maxAttempts: number): boolean {
   if (!entry || entry.cid !== cid) return false;
-  if (entry.status === "held") return true;
+  if (entry.status === "held" || entry.status === "declined") return true;
   return (entry.status === "failed" || entry.status === "rejected") && entry.attempts >= maxAttempts;
 }
 
@@ -168,7 +214,7 @@ export interface FailureOutcome {
 
 /** Records a failed or rejected try; a name whose build changed starts over. */
 export function recordFailure(
-  state: State,
+  state: { sites: Record<string, SiteState> },
   name: string,
   cid: string,
   status: "failed" | "rejected",
@@ -193,15 +239,15 @@ export function recordFailure(
   return { attempts, givingUp, notify };
 }
 
-export function markNotified(state: State, name: string): void {
+export function markNotified(state: { sites: Record<string, SiteState> }, name: string): void {
   const entry = state.sites[name];
   if (entry) entry.notified = true;
 }
 
-export function recordDone(state: State, name: string, cid: string, status: "applied" | "held", now: string, branch?: string): void {
-  const before = state.sites[name];
+export function recordDone(state: { sites: Record<string, SiteState> }, name: string, cid: string, status: "applied" | "held", now: string, branch?: string, map: Record<string, SiteState> = state.sites): void {
+  const before = map[name];
   const same = before !== undefined && before.cid === cid;
-  state.sites[name] = {
+  map[name] = {
     cid,
     status,
     attempts: (same ? before.attempts : 0) + 1,
@@ -234,7 +280,7 @@ const sameWhat = (entry: ContractState | undefined, what: ContractWhat): entry i
 export function shouldSkipContract(state: State, id: string, what: ContractWhat, maxAttempts: number): boolean {
   const entry = state.contracts[id];
   if (!sameWhat(entry, what)) return false;
-  return entry.status === "applied" || entry.status === "held" || entry.attempts >= maxAttempts;
+  return entry.status === "applied" || entry.status === "held" || entry.status === "declined" || entry.attempts >= maxAttempts;
 }
 
 /** A verdict that stands: it was made for this code, with what it relied on and its level on record. One from before those were kept is judged again. */

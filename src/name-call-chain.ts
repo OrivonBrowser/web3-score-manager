@@ -39,7 +39,7 @@ export const ZERO_WORD = `0x${"0".repeat(64)}`;
 
 /** The nodes asked for each chain; a chain with none is not read. Public nodes, none trusted alone. */
 export const DEFAULT_NODES: Readonly<Record<number, readonly string[]>> = {
-  1: ["https://ethereum-rpc.publicnode.com", "https://1rpc.io/eth", "https://eth.drpc.org", "https://rpc.mevblocker.io"],
+  1: ["https://ethereum-rpc.publicnode.com", "https://rpc.flashbots.net", "https://eth.blockrazor.xyz", "https://ethereum-public.nodies.app", "https://rpc.mevblocker.io"],
 };
 
 const MIN_NODES = 2;
