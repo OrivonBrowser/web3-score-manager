@@ -2,9 +2,11 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { compileProvider, ValidationFailure, writeSite } from "./build.ts";
+import { compileProvider, renderSite, ValidationFailure, writeSite } from "./build.ts";
+import { contractFacts, contractIdOf, networkFactsDeps } from "./contract-facts.ts";
 import { DEFAULT_GATEWAY, declaredNamesReport, gatewayManifest } from "./declared-backfill.ts";
 import { integrationIds } from "./integration-ids.ts";
+import { runNameCalls } from "./name-call-run.ts";
 import { addEvaluation, initProvider, listEvaluations, newEvaluation, newMarks, readBundleHash, removeEvaluation } from "./manage.ts";
 import { DEFAULT_DNSLINK_RESOLVER, DEFAULT_RESOLVER, checkNames, gatewayResolver, report } from "./moved.ts";
 import { startServer } from "./serve.ts";
@@ -98,10 +100,12 @@ const COMMANDS: Record<string, Command> = {
     options: { dir: DIR },
     async run(v, _p, io) {
       const loaded = loadProvider(str(v.dir)!);
-      if (loaded.issues.length > 0) {
+      if (loaded.issues.length > 0 || !loaded.provider) {
         io.err(`${loaded.issues.map(formatIssue).join("\n")}\n`);
         return 1;
       }
+      // What build would write, so that a bucket Orivon would not read fails here and not after the evaluation is committed.
+      renderSite(loaded.provider, loaded.evaluations, loaded.marks, (text) => io.err(`${text}\n`));
       io.out(`${loaded.evaluations.length} evaluations, valid\n`);
       return 0;
     },
@@ -158,13 +162,70 @@ const COMMANDS: Record<string, Command> = {
       return 0;
     },
   },
+  "name-calls": {
+    usage: "name-calls <orivon.json> [--integration id] [--dir d] [--write] [--date YYYY-MM-DD] [--rpc url]... [--sourcify url] [--cache dir]",
+    summary: "read a name-resolution integration's declared contracts against their verified source, and with --write list each confirmed hash in nameCalls",
+    options: {
+      dir: DIR,
+      integration: { type: "string" },
+      write: { type: "boolean" },
+      date: { type: "string", default: new Date().toISOString().slice(0, 10) },
+      rpc: { type: "string", multiple: true },
+      sourcify: { type: "string" },
+      cache: { type: "string" },
+    },
+    async run(v, p, io) {
+      if (p.length !== 1) throw new UserError("name-calls takes one manifest file");
+      const report = await runNameCalls({
+        manifest: p[0]!,
+        integration: str(v.integration),
+        dir: str(v.dir)!,
+        write: v.write === true,
+        date: str(v.date)!,
+        rpc: v.rpc as string[] | undefined,
+        sourcify: str(v.sourcify),
+        cacheDir: str(v.cache),
+        log: (line) => io.err(`${line}\n`),
+      });
+      io.out(`${JSON.stringify(report, null, 2)}\n`);
+      return report.integrations.every((item) => item.entries.every((entry) => entry.verdict === "confirmed")) ? 0 : 1;
+    },
+  },
+  "contract-facts": {
+    usage: "contract-facts <caip10:eip155:chain:0xaddress> [--out dir] [--rpc url]... [--sourcify url] [--etherscan url] [--cache dir]",
+    summary: "read what runs at a contract at one block, prove its verified source against the chain's code, and write facts.json and the sources into --out",
+    options: {
+      out: { type: "string" },
+      rpc: { type: "string", multiple: true },
+      sourcify: { type: "string" },
+      etherscan: { type: "string" },
+      cache: { type: "string" },
+    },
+    async run(v, p, io) {
+      if (p.length !== 1) throw new UserError("contract-facts takes one contract identifier");
+      const { chain } = contractIdOf(p[0]!);
+      const out = str(v.out) ?? mkdtempSync(path.join(tmpdir(), "attila-facts-"));
+      const deps = networkFactsDeps(chain, {
+        rpc: v.rpc as string[] | undefined,
+        sourcify: str(v.sourcify),
+        etherscan: str(v.etherscan),
+        etherscanKey: process.env.ETHERSCAN_API_KEY,
+        cacheDir: str(v.cache),
+        log: (line) => io.err(`${line}\n`),
+      });
+      const facts = await contractFacts(p[0]!, deps, out);
+      io.out(`${JSON.stringify(facts, null, 2)}\n`);
+      io.err(`contract-facts: wrote ${path.join(out, "facts.json")}\n`);
+      return facts.verified ? 0 : 1;
+    },
+  },
   build: {
     usage: "build [--dir d] [--out dist]",
     summary: "validate, then write the static site",
     options: { dir: DIR, out: { type: "string", default: "dist" } },
     async run(v, _p, io) {
       const dir = str(v.dir)!;
-      const files = compileProvider(dir);
+      const files = compileProvider(dir, (text) => io.err(`${text}\n`));
       writeSite(str(v.out)!, files, dir);
       io.out(`built ${files.size} files into ${str(v.out)}\nProvider address after upload: <your address>/score\n`);
       return 0;
@@ -177,7 +238,7 @@ const COMMANDS: Record<string, Command> = {
     async run(v, _p, io) {
       const port = Number(v.port);
       if (!Number.isInteger(port) || port < 0 || port > 65535) throw new UserError("--port must be 0 to 65535");
-      const files = compileProvider(str(v.dir)!);
+      const files = compileProvider(str(v.dir)!, (text) => io.err(`${text}\n`));
       const root = mkdtempSync(path.join(tmpdir(), "web3-score-"));
       writeSite(root, files);
       const server = await startServer(root, port, str(v.host)!);

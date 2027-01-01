@@ -24,7 +24,31 @@ export interface Config {
   gitEmail: string;
   telegramBotToken: string | undefined;
   telegramChatId: string | undefined;
+  /** The single Claude token of an install that has no account in `accountsDir` yet. */
   oauthToken: string | undefined;
+  /** One JSON file for each signed-in Claude account (accounts.ts), written by `attila-login`. */
+  accountsDir: string;
+  accountCheckTimeoutS: number;
+  /** Where the panel leaves what the owner asked for (list.ts). */
+  requestsDir: string;
+  /** Where the watch writes what the panel shows (view.ts). */
+  viewDir: string;
+  /** The source of Orivon's newest release is kept here, for judging the integrations that come with it. */
+  orivonSourceDir: string;
+  orivonSourceRepo: string;
+  /** A run asks every name what it serves only when the last one that did is at least this old; a run the panel started before that handles its requests alone. */
+  sweepEveryMin: number;
+  /** The timer's schedule, for the panel to say when the next full check is: every `sweepHours` hours, at `sweepMinute` past (UTC). */
+  sweepHours: number;
+  sweepMinute: number;
+  /** A run starts no new job after this long; what is left waits for the next. */
+  runBudgetMin: number;
+  /** How long a run that crashed waits before it ends, when a request of the panel would start it again at once. */
+  crashPauseS: number;
+  /** Where Orivon reads Attila, shown in the panel. */
+  providerAddress: string;
+  /** Etherscan's API key, for the source of a contract Sourcify does not hold; without it the source comes from Sourcify alone. */
+  etherscanApiKey: string | undefined;
   resolver: string;
   dnslinkResolver: string;
   model: string;
@@ -113,6 +137,19 @@ export function loadConfig(env: Env = process.env): Config {
     telegramBotToken: optional(env, "TELEGRAM_BOT_TOKEN"),
     telegramChatId: optional(env, "TELEGRAM_CHAT_ID"),
     oauthToken: optional(env, "CLAUDE_CODE_OAUTH_TOKEN"),
+    accountsDir: text(env, "ACCOUNTS_DIR", "/etc/attila-watch/accounts"),
+    accountCheckTimeoutS: integer(env, "ACCOUNT_CHECK_TIMEOUT_S", 90),
+    requestsDir: text(env, "REQUESTS_DIR", "/var/lib/attila-panel/requests"),
+    viewDir: text(env, "VIEW_DIR", "/var/lib/attila-panel/view"),
+    orivonSourceDir: text(env, "ORIVON_SOURCE_DIR", path.join(stateDir, "orivon-source")),
+    orivonSourceRepo: text(env, "ORIVON_SOURCE_REPO", "OrivonBrowser/orivon-mvp"),
+    sweepEveryMin: integer(env, "SWEEP_EVERY_MIN", 150, 0),
+    sweepHours: integer(env, "SWEEP_HOURS", 3),
+    sweepMinute: integer(env, "SWEEP_MINUTE", 25, 0),
+    runBudgetMin: integer(env, "RUN_BUDGET_MIN", 130),
+    crashPauseS: integer(env, "CRASH_PAUSE_S", 60, 0),
+    providerAddress: text(env, "PROVIDER_ADDRESS", "attila.orivonstack.eth/score"),
+    etherscanApiKey: optional(env, "ETHERSCAN_API_KEY"),
     resolver: text(env, "RESOLVER", DEFAULT_RESOLVER),
     dnslinkResolver: text(env, "DNSLINK_RESOLVER", DEFAULT_DNSLINK_RESOLVER),
     model: text(env, "MODEL", "claude-sonnet-5-5"),
@@ -138,5 +175,5 @@ export function loadConfig(env: Env = process.env): Config {
 
 /** Values that must never appear in an answer, a log line or a message. */
 export function secretsOf(config: Config): string[] {
-  return [config.oauthToken, config.telegramBotToken, config.githubToken].filter((s): s is string => s !== undefined);
+  return [config.oauthToken, config.telegramBotToken, config.githubToken, config.etherscanApiKey].filter((s): s is string => s !== undefined);
 }

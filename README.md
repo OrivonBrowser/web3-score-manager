@@ -43,6 +43,8 @@ Every command takes `--dir <path>` (default `./provider`) and `--help`.
 | `ids <static-dir> [--integrations]` | Prints the Orivon bundle hash of a built app, or with `--integrations` the identifier of each integration the app declares (see below) |
 | `moved [--resolver https://{name}.limo/] [--dnslink-resolver <url>]` | Asks what each watched name serves now and lists every name whose build no evaluation judges. Exit code 1 when one moved, or when no name could be resolved |
 | `declared-names [--gateway https://ipfs.io/ipfs/{cid}/] [--resolver https://{name}.limo/] [--dnslink-resolver <url>]` | For each website evaluation that lists names, reads `.well-known/orivon.json` of its newest judged IPFS build (an older one when the gateway cannot serve that, saying which; Swarm roots are not asked for) and lists the names it declares that the evaluation does not list: each one the watch would add (it resolves to that build), skip (it serves another build, or does not resolve) or hold for the owner (it reads as a word Orivon draws itself). Writes nothing |
+| `name-calls <orivon.json> [--integration id] [--write] [--rpc url]...` | Reads a name-resolution integration's declared contracts against their verified source and the chain, prints a verdict and hash for each, and with `--write` lists each confirmed hash in `nameCalls` (see Confirming a name system's contracts). Exit code 1 unless every entry is confirmed |
+| `contract-facts <caip10:eip155:chain:0xaddress> [--out dir] [--rpc url]...` | Reads what runs at a contract at one block from nodes that must agree, proves its verified source against the chain's code, and writes `facts.json` and the source files into `--out` (see Reading a contract). Exit code 1 unless the source is verified |
 | `build [--out dist]` | Validates, then writes the static site |
 | `serve [--port 7860] [--host 127.0.0.1]` | Builds into a temporary directory and serves it, GET and HEAD only |
 
@@ -70,6 +72,10 @@ An evaluation file is the standard's evaluation object with two differences: `id
 same build), and `subject` is added and must equal the directory the file is in. The slug is the
 file name, matching `^[a-z0-9][a-z0-9-]{0,63}$`.
 
+An operation file may also hold `codeHash`, `0x` and 64 lowercase hex characters: the keccak-256 of the runtime code that was
+judged. It lives in the source file only, so that a later run can tell the code changed. `build` leaves it out, so it is never
+published, and any other subject refuses it.
+
 ```json
 {
   "subject": "website",
@@ -89,6 +95,85 @@ A website or integration evaluation may add `warnings` (1 to 8 entries, each a `
 a `security` level (1 to 4, with an optional `note`) and a `mark`, the id of one of the marks in `marks.json`.
 Another subject refuses all three. An integration evaluation is on the website scale and lists no names, operations or
 connections: it is judged as a whole.
+
+An operation evaluation may add `functions`, 1 to 64 entries that explain the calls of the contract it judges from its
+verified ABI, so that the wallet can show what a call does before it is signed. Another subject refuses the field.
+`evidence` and `summary` say where the ABI comes from. Each entry is an object with these keys, and no other:
+
+| Key | Required | Rule |
+|---|---|---|
+| `selector` | yes | `0x` and 8 lowercase hex characters, equal to the first 4 bytes of the keccak-256 of `signature`; no two entries of one evaluation share one |
+| `signature` | yes | Canonical, as hashed: a name of 1 to 64 characters (`A-Za-z0-9_$`, not starting with a digit), then `(`, the types and `)`, with no space and no parameter name: `register(string,address,address,bytes32)`. Types are `address`, `bool`, `string`, `bytes`, `uintN` and `intN` (N from 8 to 256 in steps of 8), `bytesN` (N from 1 to 32), arrays `T[]` and `T[k]` (k from 1 to 64), and tuples `(T,...)` of at least one type. At most 16 top-level types, at most 4 levels of nesting (each array dimension and each tuple is one level) and at most 256 characters. The aliases `uint`, `int` and `byte` are refused |
+| `params` | yes | One name for each top-level type, 1 to 32 characters of `A-Za-z0-9_` not starting with a digit, all different. Take them from the verified ABI, and write `arg0`, `arg1`... where it names none |
+| `does` | yes | What the call does, 1 to 100 characters of plain text on one line. `{name}` stands for the value of a param whose type is `address`, `bool`, `string`, `uintN`, `intN` or `bytesN`, or a `bytes` param that `show` marks `dns-name`; at most 4 placeholders, and no other `{` or `}` |
+| `note` | no | 1 to 300 characters of plain text: what a person may want to know before signing |
+| `calls` | no | The name of one param, whose type is exactly `bytes[]`: each item of it is a call to this same contract, as in `multicall(bytes[])`. Orivon decodes the items against this contract's other `functions` |
+| `show` | no | An object, not empty, that maps param names to `dns-name`: each named param is of type `bytes` and holds a DNS wire-format name, which Orivon shows as a dotted name. `dns-name` is the only form, and any other is refused |
+| `movesValue` | yes | `true` when the call can move the sender's coins, tokens or names, directly or through an allowance it spends |
+| `grantsPower` | yes | `true` when the call gives an address power over the sender's assets or names, or changes who controls them |
+
+`check` refuses an entry that breaks a rule and names the function and the rule, because Orivon skips an entry it cannot read.
+It also refuses a `calls` that names no param or a param that is not `bytes[]`, and a `show` that names no param, a param that
+is not `bytes`, or a form other than `dns-name`; a hint Orivon cannot read would make it skip the function, because a
+placeholder may depend on it. A `bytes` param is named in `does` only through a `show` hint: no other `bytes` param fills a
+placeholder.
+
+```json
+{
+  "subject": "operation",
+  "ids": ["caip10:eip155:1:0x27264c6ae4ec65fd14c0fb55c2dc71eaa8956cb4"],
+  "name": "Orivon ID v1 registrar",
+  "evaluated": "2026-11-10",
+  "trustlessity": { "level": 3 },
+  "functions": [
+    {
+      "selector": "0x787c7cf2",
+      "signature": "register(string,address,address,bytes32)",
+      "params": ["label", "owner", "resolver", "secret"],
+      "does": "Buy {label}.v1.orivonid.eth for good for {owner}, paying its fixed DAI price",
+      "note": "Takes 800 DAI for 3 letters, 200 for 4, 10 for more, from the allowance you gave.",
+      "movesValue": true,
+      "grantsPower": false
+    }
+  ]
+}
+```
+
+```json
+{
+  "subject": "operation",
+  "ids": ["evmcode:eip155:1:0xff57f28f656c69868fdeb4be6c6384dcab4ca2063756ff519b823536d862b82b:0xfaa23592aca10a6d8875b18ea86954e8eb6d8d72"],
+  "name": "ENS PermissionedResolver (a clone per account)",
+  "evaluated": "2026-11-10",
+  "trustlessity": { "level": 3 },
+  "functions": [
+    {
+      "selector": "0xac9650d8",
+      "signature": "multicall(bytes[])",
+      "params": ["calls"],
+      "does": "Make several record changes on this resolver at once, each checked against your roles",
+      "calls": "calls",
+      "movesValue": false,
+      "grantsPower": false
+    },
+    {
+      "selector": "0xc7279f88",
+      "signature": "setText(bytes,string,string)",
+      "params": ["name", "key", "value"],
+      "does": "Set the text record {key} to {value} on {name}",
+      "show": { "name": "dns-name" },
+      "movesValue": false,
+      "grantsPower": false
+    }
+  ]
+}
+```
+
+An operation evaluation may add `nameCalls`, 1 to 16 hashes of the declarations of a name system's contract that this provider
+read against the contract's verified source and found true (an integration's `contracts` list, one entry for each contract; see
+the section Confirming a name system's contracts). Each is `sha256:` and 64 lower-case hexadecimal digits, listed once, in the
+form Orivon's reader takes; another subject refuses the field. A provider that has not checked a declaration does not list its
+hash, and Orivon reads a declaration only when every provider the person uses lists it.
 
 A website evaluation may add `names`, 1 to 16 names that serve the judged build (the 16 a build's manifest can declare: its `domain` and 15 `otherDomains`). It is published
 with the entry. Orivon counts the judged level of a page whose content is one of `ids` when it is
@@ -121,15 +206,37 @@ never added by the watch alone: its judgement waits for the owner.
 Unknown fields are errors in source files, which catches typos. The built site contains only the
 standard's fields, and `names` is one of them. Identifiers are canonicalised: `sha256:` is
 lowercased, a `cid:` becomes a base32 CIDv1 (a CIDv0 is converted), and an identifier listed by
-two evaluations is an error. `arw:`, `btmh:` and `btih:` are checked and never rewritten: they
+two evaluations is an error. An EVM `caip10:` is filed in the one spelling Orivon asks for, `caip10:eip155:<n>:0x<40 lowercase hex>`:
+a source file may write the address in any letter case, and `check` and `build` lowercase it, so two spellings of one
+address are one identifier. The bucket is the hash of the whole identifier, so only that spelling reaches the bucket Orivon
+reads (`caip10:eip155:1:0x27264c6ae4ec65fd14c0fb55c2dc71eaa8956cb4` hashes to `a52f4ff0...`, bucket `a5`). The chain is a decimal
+number without leading zeros and the address is `0x` and exactly 40 hex digits; any other EVM form is an error, because Orivon
+would never ask for it. An `evmcode:` identifier is written the same way (see below). `arw:`, `btmh:` and `btih:` are checked and never rewritten: they
 must already be spelled as the table says; another case, length, padding or a second colon is an
 error.
 
 | Subject | Identifier types |
 |---|---|
 | `website` | `sha256:<64 hex>` (Orivon bundle hash), `cid:<CID>`, `arw:<43 base64url characters>` (Arweave transaction id), `btmh:1220<64 lowercase hex>` (torrent SHA-256 multihash), `btih:<40 lowercase hex>` (torrent SHA-1 info-hash) |
-| `operation` | `caip10:<account>` |
+| `operation` | `caip10:eip155:<chain id>:0x<40 hex>` for an EVM contract, written with the address in lowercase (see below); `caip10:<namespace>:<chain>:<account>` for another chain, kept as written; `evmcode:eip155:<chain id>:0x<64 hex>` with an optional `:0x<40 hex>` for a contract Orivon recognises by its code (see below) |
 | `connection` | `caip2:<chain>`, `origin:https://host[:port]` |
+
+An `evmcode:` identifier files an evaluation under a contract's code instead of its address, for an app that deploys one copy
+for each person, where no provider can list every address. Orivon reads the called contract's code through its light client
+and asks for the copy's `evmcode:` identifier only of a provider that has no entry under the contract's `caip10:` address.
+The hash is the keccak-256 of the contract's code shape: for code that starts with an EIP-1167 minimal proxy (45 bytes, with
+or without bytes appended), those 45 bytes alone, which name the delegate; for any other code, the whole code. The suffix is
+the address in the contract's ERC-1967 implementation slot, left out when the slot is zero. `check` and `build` read the
+form and not the code: the chain is a decimal number without leading zeros, the hash is `0x` and exactly 64 hex digits, the
+implementation is `0x` and exactly 40 hex digits, and only `eip155` is a namespace. Both hex parts are written in lowercase,
+and a source file may use any letter case. The vector is the resolver copy of Orivon ID:
+
+```
+evmcode:eip155:1:0xff57f28f656c69868fdeb4be6c6384dcab4ca2063756ff519b823536d862b82b:0xfaa23592aca10a6d8875b18ea86954e8eb6d8d72
+```
+
+It hashes to `c7727d07...`, bucket `c7`. A copy without the implementation is a different identifier, so an evaluation lists the one
+form it means.
 
 ## The standard
 
@@ -160,6 +267,106 @@ address bar's button). An icon path is bounded by what is written back: at most 
 and one command to each group, so a compact path of 1004 characters can be refused. `check` also refuses a field Orivon would
 ignore, so a misspelt `restyles` is caught. An evaluation's `mark` must name a mark the file holds, and a file that names a mark
 no evaluation uses is not an error. `build` writes the validated file as `score/marks.json`.
+
+## Confirming a name system's contracts
+
+A `name-resolution` integration may declare `contracts`: for each contract, the functions Orivon may offer a person to claim a
+name, set a record, wrap it and so on, each with the part its arguments play (a name, a key, a value, an account, a token) and a
+read of what the call changes. Orivon uses a declaration only when every provider the person has chosen lists the hash of that
+entry in `nameCalls`, so listing one says: "this provider read the contract and the words of the declaration are true of it".
+
+```
+web3-score name-calls <orivon.json> [--integration id] [--dir provider] [--write] [--date YYYY-MM-DD] [--rpc url]... [--sourcify url] [--cache dir]
+```
+
+The command reads the `contracts` of the manifest's name-resolution integrations and prints one verdict for each entry as JSON
+(stdout), each reason on stderr. It exits 1 unless every entry is confirmed. With `--write`, a confirmed entry's hash goes into
+`nameCalls` of the operation evaluation filed under the contract's `caip10` identifier, or into a new evaluation at Level 2 when the
+contract has none; a refused entry writes nothing. Neither the hash nor the evaluation is ever written by hand: the hash is
+`sha256:` and the SHA-256 of the entry's canonical JSON, read as Orivon's loader reads it (`src/canonical-json.ts` is Orivon's own
+file, and `test/name-calls.test.ts` holds the result to Orivon's own hashes).
+
+For each entry the command:
+
+1. reads the entry as Orivon's loader does and refuses one the loader would skip or refuse (`declaration-form`);
+2. pins one finalized block that at least two independent nodes name alike and reads the code at the address and the two ERC-1967
+   slots from every node, refusing nodes that disagree (`chain-disagrees`, `chain-unread`; a chain with no node configured is
+   `chain-unsupported`; `--rpc` replaces the nodes of Ethereum, chain 1);
+3. checks the code hash, and for a proxy the implementation slot and the implementation's code hash, and that the proxy has no function
+   of its own (`code-hash`, `implementation-slot`, `implementation-code-hash`, `undeclared-proxy`, `beacon-slot`,
+   `proxy-has-functions`);
+4. fetches the contract's verified source from Sourcify and recompiles it with the compiler it names (solc-bin, each file checked
+   against its published SHA-256), and accepts it only for the code it reproduces, byte for byte but for immutables, linked libraries
+   and the metadata trailer (`source-unavailable`, `source-unread`, `compile-failed`, `source-not-matching`);
+5. checks every declared function against the ABI: the signature exists, is not payable and is not a view, each argument has the type
+   its part is read from, the shape takes those parts, and its `now` or `nameOf` read exists, is a view and answers in the declared
+   kind (`function-missing`, `function-payable`, `function-view`, `arg-count`, `arg-type`, `role-twice`, `shape-misfit`, `read-missing`,
+   `read-unneeded`, `read-signature`, `read-not-view`, `read-args`, `read-type`, `read-returns`, `read-kind`);
+6. checks every declared function against what its code does, read from the compiler's syntax tree and following internal calls,
+   modifiers and inheritance (`src/solidity-effects.ts`): it may write only the state its shape names, and store in it what the
+   shape says (the signer, an account, the value, the name, or nothing); it may not send coin, call a contract it does not look up, forward
+   call data, delegate, create a contract, run assembly that calls or stores, move tokens, or spend an allowance; the `now` read must
+   return the path the call writes; every declared argument must be used; a wrap must mint to the signer and an unwrap must burn the
+   token and hand the name back to the signer through a function the declaration itself gives (`forbidden-operation`, `unresolved`,
+   `calls-out`, `moves-tokens`, `writes-other-state`, `now-unclear`, `now-not-written`, `value-role`, `arg-unused`, `effect-missing`).
+
+Whatever the analysis cannot read it refuses (`unresolved`), never passes. A confirmed entry supports Level 2, the code is available
+and does what is declared of those calls: who can change the contract and what it relies on is a separate judgement, and a higher
+level is written into the evaluation by hand after it. A declaration never changes the risk Orivon shows, and Level 2 cannot lower
+it (only a provider level of 3 or more can), so this level only lets the hash be listed.
+
+The check needs `node_modules` to hold `solc`, and the network (Sourcify, solc-bin, the nodes) unless `--cache` already holds the
+compiler. The reader tree the server publishes from (`ORIVON_REPO`) needs `src/standards/canonical-json.ts` beside the files it
+already holds, for the comparison `npm test` and publishing make.
+
+## Reading a contract
+
+The deterministic half of judging a contract (provider/README.md, section How Attila judges a contract): what runs at an address, and
+whether its source is the code. Nothing in the result is judged, and nothing in it is a service's own word: the kind, the identifier, the
+functions and the match are computed from the chain and from a recompile.
+
+```
+web3-score contract-facts <caip10:eip155:chain:0xaddress> [--out dir] [--rpc url]... [--sourcify url] [--etherscan url] [--cache dir]
+```
+
+The command pins one finalized block that at least two nodes name alike (`--rpc` gives the nodes of the contract's chain, two at least;
+Ethereum has defaults), reads the code and the two ERC-1967 slots from every node, and prints `facts.json`, which it also writes into
+`--out` (a new temporary folder when left out) beside the source files:
+
+```
+{ "id": "caip10:eip155:1:0x...", "chain": 1, "block": 123, "codeHash": "0x...", "kind": "plain|eip1167|erc1967|delegating",
+  "identifier": "caip10:...|evmcode:...", "implementation": "0x...", "delegate": "0x...",
+  "verified": true,
+  "source": { "service": "sourcify|etherscan", "match": "exact|partial", "dir": "<out>/source", "compiler": "0.8.x+commit...", "contractName": "..." },
+  "proxySource": { "verified": true, "service": "...", "match": "...", "dir": "<out>/proxy-source", "compiler": "...", "contractName": "..." },
+  "functions": [ { "selector": "0x...", "signature": "...", "params": ["..."], "payable": false } ],
+  "delegatecall": false }
+```
+
+or, when it could not be proven, `{ "id", "chain", "block", "codeHash", "kind", "identifier", "verified": false, "reason": "..." }` with `null` for what was
+never read. `implementation` is only there for a proxy; `delegate` only for an ERC-1967 proxy that is a minimal proxy; `proxySource` only for an
+ERC-1967 proxy, where it is the proxy's own verification, or the delegate's for a minimal proxy (`{ "verified": false, "reason": "..." }` when it has none);
+a function that Orivon's reader would skip whatever words explained it has an `unreadable` entry with the reason.
+
+- **kind.** `plain`, the code of a contract that cannot change, filed under its `caip10` address. `eip1167`, code that starts with the 45 bytes of
+  a minimal proxy and a zero implementation slot: it is filed under its `evmcode:` identifier and its source is its delegate's. `erc1967`, an address
+  in the implementation slot: `evmcode:`, and the source is the implementation's, checked beside the proxy's own. A minimal proxy whose slot holds
+  an address is `erc1967` too: the delegate forwards every call to the slot, whoever may upgrade the code there replaces what runs, so its source is
+  the slot's and the delegate's own source is checked beside it (`delegate`, `proxySource`), and the cap of an upgradeable proxy applies. `delegating`,
+  a beacon in its slot or a slot that is not an address: filed under its address, with nothing read of its source. The identifiers are computed as the
+  browser does, whatever the kind, and tested against its vector (`test/contract-code.test.ts`).
+- **source.** Sourcify first. When it holds none, Etherscan's API v2 `getsourcecode`, with a key from `ETHERSCAN_API_KEY` (the environment, never a
+  flag); without a key the facts say `etherscan-no-key`. Either way the sources are compiled here with the settings the service gives and compared
+  with the chain's code (`src/name-call-source.ts`): equal but for the immutables' values and the metadata at the end of the code. `match` is `exact`
+  when the metadata matched too and `partial` when only the code before it did.
+- **functions.** Every function of the compiled ABI that is not a `view` or `pure`, as the ABI gives it: the selector, the canonical signature with tuples
+  written out, the parameter names (`arg0`... where the ABI names none) and `payable`. `delegatecall` is true when the compiled code holds the
+  DELEGATECALL opcode outside push data: a hint for the judge, not a verdict.
+- **reasons.** `chain-unsupported`, `rpc-unread` and `rpc-disagree` (the nodes could not be read, or disagree), `source-unread` (a service could not answer):
+  no verdict follows, and the contract is read again later. `no-code` says the address is not a contract. `delegating`, `no-source`, `etherscan-no-key`,
+  `compile-failed` and `code-mismatch` say what was found, and a contract that carries one is judged at Level 1 with no `functions`.
+
+Each source folder is replaced on every run, with the service's file names kept under it and any root, scheme or `..` taken out.
 
 ## Levels
 
@@ -263,6 +470,11 @@ buckets or more most buckets hold at most one known site, and the request would 
 256, a provider that scores only a few sites can guess which one a bucket means. At about 1 KB per
 evaluation, 256 bucket files of 1 MiB hold about 250,000 evaluations.
 
+Orivon reads at most 1 MiB of a bucket file and takes a longer one as no answer for every identifier in it. `check`,
+`build` and `serve` therefore refuse to write a bucket over 1 MiB (1048576 bytes) and name the file, and print a warning for
+one over 512 KiB. An operation evaluation with `functions` adds about 400 bytes a function, and a listed identifier puts the whole
+entry in its bucket, so list few identifiers on an evaluation that explains many functions.
+
 ## Orivon Attila
 
 `provider/` in this repository is Orivon Attila, the provider Orivon runs: one evaluation for each
@@ -299,8 +511,8 @@ npm run typecheck
 npm test
 ```
 
-Attila reads an evaluation's text and a marks file by Orivon's own rules, and these files are copies of Orivon's
-`src/trust/` and `src/protocols/resolution/` files, equal to the originals but for their import lines:
+Attila reads an evaluation's text and a marks file by Orivon's own rules, and hashes a declaration as Orivon does. These files are copies of Orivon's
+`src/trust/`, `src/protocols/resolution/` and `src/standards/` files, equal to the originals but for their import lines:
 
 | Here | In Orivon |
 |---|---|
@@ -309,12 +521,13 @@ Attila reads an evaluation's text and a marks file by Orivon's own rules, and th
 | `src/confusables.ts` | `src/protocols/resolution/confusables.ts` |
 | `src/confusables.json` | `src/protocols/resolution/confusables.json` |
 | `src/confusables.LICENSE.txt` | `src/protocols/resolution/confusables.LICENSE.txt` |
+| `src/canonical-json.ts` | `src/standards/canonical-json.ts` |
 
 A rule is changed in Orivon and copied here, never changed here. To copy again, copy each file over, then set its import
 lines for Node: `../protocols/resolution/confusables.js` becomes `./confusables.ts` in `reserved-words.ts`, and `confusables.ts` imports
 `./confusables.json` `with { type: 'json' }`. Copy Orivon's `src/trust/tests/mark-reader-cases.json` over
 `test/fixtures/orivon-reader.json` as well: it holds the cases with the answers Orivon's functions give, and under `copies` the
-SHA-256 of each copied file read without its import lines. `npm test` holds the copies to those hashes on every run, and
+SHA-256 of each copied file read without its import lines (the fixture holds the mark and label readers; `canonical-json.ts` has no import lines and `test/name-calls.test.ts` pins its digest). `npm test` holds the copies to those hashes on every run, and
 Orivon's tests hold its own files to them, so a change on either side fails a test until the other side changes with it.
 
 With `ORIVON_REPO` set to the root of an Orivon checkout, `npm test` also compares each copy with the original and checks that

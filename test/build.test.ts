@@ -104,13 +104,13 @@ test("two evaluations in one bucket share a file; empty buckets are absent", () 
 
 test("operation and connection evaluations get their own subject directories", () => {
   const dir = makeProvider([
-    ["operation", "swap", { subject: "operation", ids: ["caip10:eip155:1:0xab"], name: "Swap", evaluated: "2026-10-03", trustlessity: { level: 4 } }],
+    ["operation", "swap", { subject: "operation", ids: ["caip10:eip155:1:0x27264c6ae4ec65fd14c0fb55c2dc71eaa8956cb4"], name: "Swap", evaluated: "2026-10-03", trustlessity: { level: 4 } }],
     ["connection", "rpc", { subject: "connection", ids: ["origin:https://rpc.example"], name: "RPC", evaluated: "2026-10-03", trustlessity: { level: 2 } }],
   ]);
   const out = path.join(tempDir(), "o");
   writeSite(out, compileProvider(dir));
   const files = tree(out);
-  assert.ok(files.includes(`score/operation/${bucketOf("caip10:eip155:1:0xab", 2)}.json`));
+  assert.ok(files.includes(`score/operation/${bucketOf("caip10:eip155:1:0x27264c6ae4ec65fd14c0fb55c2dc71eaa8956cb4", 2)}.json`));
   assert.ok(files.includes(`score/connection/${bucketOf("origin:https://rpc.example", 2)}.json`));
 });
 

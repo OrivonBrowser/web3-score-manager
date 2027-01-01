@@ -1,0 +1,24 @@
+{
+  "injectionSuspected": false,
+  "unpinnable": false,
+  "level": 3,
+  "summary": "Immutable store of listings. The fee is set by one beneficiary within a fixed cap, until locked, and who owns a name comes from the ENS registry, which the store cannot check.",
+  "concerns": "",
+  "evidence": [],
+  "reliesOn": [],
+  "functions": [
+    { "selector": "0x274fae7c", "does": "Take over listing {id}, which another publisher offered to your name", "movesValue": false, "grantsPower": false },
+    { "selector": "0x59caecb5", "does": "Withdraw the pending offer of listing {id}", "movesValue": false, "grantsPower": false },
+    { "selector": "0xe501fe3c", "does": "Publish the listing {codename} for the key {pubKey}, with its details at {metadataUri}", "movesValue": false, "grantsPower": false },
+    { "selector": "0x56a06235", "does": "Fix the registration fee where it is, for good", "note": "Only the beneficiary can call it.", "movesValue": false, "grantsPower": false },
+    { "selector": "0x0ea2882d", "does": "Offer listing {id} to the publisher {toPubKey}", "note": "The offer takes effect only when that publisher's owner accepts it.", "movesValue": false, "grantsPower": true },
+    { "selector": "0x4ac5e5bc", "does": "Make the name {label} a publisher, paying the registration fee in DAI", "note": "Takes the fee from your DAI allowance and sends it to the beneficiary; fails when the fee is above the limit you give.", "movesValue": true, "grantsPower": false },
+    { "selector": "0x4cc82215", "does": "Remove listing {id} from the store", "movesValue": false, "grantsPower": false },
+    { "selector": "0x6f49cf42", "does": "Delete your review of listing {id}", "movesValue": false, "grantsPower": false },
+    { "selector": "0x9d707996", "does": "Set the diamond of the name {label} on listing {id} to {on}", "movesValue": false, "grantsPower": false },
+    { "selector": "0x69fe0e2d", "does": "Change the registration fee to {x}", "note": "The fee is in DAI with 18 decimals, at most 50 DAI, and only the beneficiary can change it.", "movesValue": false, "grantsPower": false },
+    { "selector": "0x07464f13", "does": "Set your heart on listing {id} to {on}", "movesValue": false, "grantsPower": false },
+    { "selector": "0x25d80c79", "does": "Post a review of listing {id} under the name {label}", "movesValue": false, "grantsPower": false },
+    { "selector": "0xf745630f", "does": "Change the details address of listing {id} to {metadataUri}", "movesValue": false, "grantsPower": false }
+  ]
+}

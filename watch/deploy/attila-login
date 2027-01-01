@@ -1,0 +1,3 @@
+#!/bin/sh
+# Connects a Claude subscription to the Attila watch (watch/login.ts).
+exec /usr/local/bin/node --no-warnings /opt/attila-watch/app/watch/login.ts "$@"

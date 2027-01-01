@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { canonicalise, ID_TYPES } from "../src/identifiers.ts";
+import { findDuplicateIds, validateSource } from "../src/validate.ts";
+import { website } from "./support.ts";
 
 // The shapes Orivon files a website under (docs/architecture/web3-score-provider.md, Identifiers).
 const ARW = "abcDEF0123456789_-abcDEF0123456789_-abcDEF0";
@@ -9,7 +11,7 @@ const BTIH = "0a".repeat(20);
 
 test("website identifiers: sha256, cid, arw, btmh and btih", () => {
   assert.deepEqual(ID_TYPES.website, ["sha256", "cid", "arw", "btmh", "btih"]);
-  assert.deepEqual(ID_TYPES.operation, ["caip10"]);
+  assert.deepEqual(ID_TYPES.operation, ["caip10", "evmcode"]);
   assert.deepEqual(ID_TYPES.connection, ["sha256", "cid", "caip2", "origin"]);
   assert.deepEqual(ID_TYPES.integration, ["integration", "sha256"]);
 });
@@ -158,4 +160,133 @@ test("integration identifiers are for the integration subject only", () => {
   }
   assert.equal(canonicalise(`arw:${ARW}`, "integration").ok, false);
   assert.equal(canonicalise(`cid:bafybeieqer67ojhi6q3eiatmrcu3r3mqjehn7hwit2satqjfnljo65fb4q`, "integration").ok, false);
+});
+
+const REGISTRAR = "0x27264c6ae4ec65fd14c0fb55c2dc71eaa8956cb4";
+
+test("an EVM caip10 is written as Orivon looks it up: the address in lowercase, whatever case it was given in", () => {
+  const lower = { ok: true, type: "caip10", id: `caip10:eip155:1:${REGISTRAR}` };
+  assert.deepEqual(canonicalise(`caip10:eip155:1:${REGISTRAR}`, "operation"), lower);
+  assert.deepEqual(canonicalise("caip10:eip155:1:0x27264C6AE4ec65fD14C0FB55C2Dc71eAa8956Cb4", "operation"), lower);
+  assert.deepEqual(canonicalise(`caip10:eip155:1:0x${REGISTRAR.slice(2).toUpperCase()}`, "operation"), lower);
+  assert.deepEqual(canonicalise("caip10:eip155:137:0xAbCdEf0123456789aBcDeF0123456789ABCDEF01", "operation"), {
+    ok: true,
+    type: "caip10",
+    id: "caip10:eip155:137:0xabcdef0123456789abcdef0123456789abcdef01",
+  });
+});
+
+test("an EVM caip10 Orivon would never ask for is refused: a short or long address, no 0x, a chain that is not decimal", () => {
+  for (const value of [
+    "eip155:1:0xab",
+    `eip155:1:${REGISTRAR}0`,
+    `eip155:1:${REGISTRAR.slice(0, -1)}`,
+    `eip155:1:${REGISTRAR.slice(2)}`,
+    "eip155:1:0xzz264c6ae4ec65fd14c0fb55c2dc71eaa8956cb4",
+    `eip155:01:${REGISTRAR}`,
+    `eip155:0:${REGISTRAR}`,
+    `eip155:0x1:${REGISTRAR}`,
+    `eip155:mainnet:${REGISTRAR}`,
+    `eip155:9007199254740993:${REGISTRAR}`,
+    `eip155:12345678901234567:${REGISTRAR}`,
+  ]) assert.equal(canonicalise(`caip10:${value}`, "operation").ok, false, value);
+});
+
+test("a caip10 of another namespace is kept as written", () => {
+  const id = "caip10:solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp:7S3P4HxJpyyigGzodYwHtCxZyUQe9JiBMHyRWXArAaKv";
+  assert.deepEqual(canonicalise(id, "operation"), { ok: true, type: "caip10", id });
+});
+
+test("a part's caip10 id is written the same way", () => {
+  const result = validateSource(website({ operations: [{ name: "p", trustlessity: { level: 1 }, id: "caip10:eip155:1:0x27264C6AE4ec65fD14C0FB55C2Dc71eAa8956Cb4" }] }), "f.json");
+  assert.deepEqual(result.issues, []);
+  assert.equal(result.evaluation?.operations?.[0]?.id, `caip10:eip155:1:${REGISTRAR}`);
+});
+
+test("two spellings of one address are one identifier, so the second is a duplicate", () => {
+  const op = (id: string) => ({ subject: "operation", ids: [id], name: "Op", evaluated: "2026-10-03", trustlessity: { level: 2 } });
+  const list = [
+    { file: "a.json", evaluation: validateSource(op(`caip10:eip155:1:${REGISTRAR}`), "a.json").evaluation! },
+    { file: "b.json", evaluation: validateSource(op("caip10:eip155:1:0x27264C6AE4ec65fD14C0FB55C2Dc71eAa8956Cb4"), "b.json").evaluation! },
+  ];
+  const issues = findDuplicateIds(list);
+  assert.equal(issues.length, 1);
+  assert.equal(issues[0]?.file, "b.json");
+});
+
+// The copy identifier of a contract Orivon recognises by its code (docs/architecture/web3-score-provider.md, Identifiers).
+const CODE_HASH = "0xff57f28f656c69868fdeb4be6c6384dcab4ca2063756ff519b823536d862b82b";
+const IMPLEMENTATION = "0xfaa23592aca10a6d8875b18ea86954e8eb6d8d72";
+const COPY = `evmcode:eip155:1:${CODE_HASH}:${IMPLEMENTATION}`;
+
+test("an evmcode id is the chain, the 64-hex code hash and, for a proxy, the 40-hex implementation", () => {
+  assert.deepEqual(canonicalise(COPY, "operation"), { ok: true, type: "evmcode", id: COPY });
+  const bare = `evmcode:eip155:1:${CODE_HASH}`;
+  assert.deepEqual(canonicalise(bare, "operation"), { ok: true, type: "evmcode", id: bare });
+  assert.deepEqual(canonicalise(`evmcode:eip155:137:${CODE_HASH}`, "operation"), { ok: true, type: "evmcode", id: `evmcode:eip155:137:${CODE_HASH}` });
+});
+
+test("an evmcode id is lowercased, as a caip10 address is", () => {
+  const mixed = `evmcode:eip155:1:0x${CODE_HASH.slice(2).toUpperCase()}:0x${IMPLEMENTATION.slice(2).toUpperCase()}`;
+  assert.deepEqual(canonicalise(mixed, "operation"), { ok: true, type: "evmcode", id: COPY });
+  const half = `evmcode:eip155:1:0xFF57f28f656c69868fdeb4be6c6384dcab4ca2063756ff519b823536d862b82B:0xFAA23592aca10a6d8875b18ea86954e8eb6d8d72`;
+  assert.deepEqual(canonicalise(half, "operation"), { ok: true, type: "evmcode", id: COPY });
+  assert.equal(canonicalise(`evmcode:eip155:1:0X${CODE_HASH.slice(2)}`, "operation").ok, false);
+});
+
+test("an evmcode chain follows caip10's rule: a decimal chain id without leading zeros that fits a safe integer", () => {
+  for (const chain of ["01", "0", "0x1", "mainnet", "9007199254740993", "12345678901234567", "", "-1", "1.5"]) {
+    assert.equal(canonicalise(`evmcode:eip155:${chain}:${CODE_HASH}`, "operation").ok, false, chain);
+  }
+});
+
+test("an evmcode id Orivon would never ask for is refused", () => {
+  for (const value of [
+    `eip155:1:${CODE_HASH.slice(0, -1)}`,
+    `eip155:1:${CODE_HASH}0`,
+    `eip155:1:${CODE_HASH.slice(2)}`,
+    `eip155:1:0x${"zz".repeat(32)}`,
+    `eip155:1:${CODE_HASH}:${IMPLEMENTATION.slice(0, -1)}`,
+    `eip155:1:${CODE_HASH}:${IMPLEMENTATION}0`,
+    `eip155:1:${CODE_HASH}:${IMPLEMENTATION.slice(2)}`,
+    `eip155:1:${CODE_HASH}:0x${"zz".repeat(20)}`,
+    `eip155:1:${CODE_HASH}:`,
+    `eip155:1:${CODE_HASH}:${IMPLEMENTATION}:${IMPLEMENTATION}`,
+    `eip155:1:${IMPLEMENTATION}`,
+    `eip155:1`,
+    `eip155:1:`,
+    "",
+    `solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp:${CODE_HASH}`,
+    `solana:1:${CODE_HASH}`,
+    `eip156:1:${CODE_HASH}`,
+    `EIP155:1:${CODE_HASH}`,
+    `eip155:1:${CODE_HASH} `,
+  ]) assert.equal(canonicalise(`evmcode:${value}`, "operation").ok, false, value);
+});
+
+test("evmcode is an operation identifier only", () => {
+  for (const subject of ["website", "connection", "integration"] as const) assert.equal(canonicalise(COPY, subject).ok, false, subject);
+  assert.equal(canonicalise(COPY, "operation").ok, true);
+});
+
+test("a part's evmcode id is written the same way", () => {
+  const mixed = `evmcode:eip155:1:0x${CODE_HASH.slice(2).toUpperCase()}`;
+  const result = validateSource(website({ operations: [{ name: "p", trustlessity: { level: 1 }, id: mixed }] }), "f.json");
+  assert.deepEqual(result.issues, []);
+  assert.equal(result.evaluation?.operations?.[0]?.id, `evmcode:eip155:1:${CODE_HASH}`);
+});
+
+test("two spellings of one evmcode id are one identifier, and a copy is not its code without the implementation", () => {
+  const op = (id: string) => ({ subject: "operation", ids: [id], name: "Op", evaluated: "2026-10-03", trustlessity: { level: 2 } });
+  const mixed = `evmcode:eip155:1:${CODE_HASH}:0x${IMPLEMENTATION.slice(2).toUpperCase()}`;
+  const same = [
+    { file: "a.json", evaluation: validateSource(op(COPY), "a.json").evaluation! },
+    { file: "b.json", evaluation: validateSource(op(mixed), "b.json").evaluation! },
+  ];
+  assert.equal(findDuplicateIds(same).length, 1);
+  const distinct = [
+    { file: "a.json", evaluation: validateSource(op(COPY), "a.json").evaluation! },
+    { file: "b.json", evaluation: validateSource(op(`evmcode:eip155:1:${CODE_HASH}`), "b.json").evaluation! },
+  ];
+  assert.deepEqual(findDuplicateIds(distinct), []);
 });

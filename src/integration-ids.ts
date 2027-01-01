@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
+import { canonicalJson } from "./canonical-json.ts";
 import { canonicalise } from "./identifiers.ts";
 import { readBundleHash } from "./manage.ts";
 import { readJson } from "./source.ts";
@@ -10,18 +11,6 @@ const FILE_HASH = /^[0-9a-f]{64}$/;
 type Fields = Record<string, unknown>;
 
 const isFields = (value: unknown): value is Fields => typeof value === "object" && value !== null && !Array.isArray(value);
-
-/** Keys in UTF-16 code-unit order at every level and no whitespace, the text Orivon hashes a declaration as. */
-function canonicalJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
-  if (isFields(value)) {
-    return `{${Object.keys(value)
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`)
-      .join(",")}}`;
-  }
-  return JSON.stringify(value);
-}
 
 // The members Orivon's manifest reader accepts in a declaration, and in the objects inside one. A declaration with any
 // other member is skipped there, so it has no identifier. `icon` is checked and not kept.

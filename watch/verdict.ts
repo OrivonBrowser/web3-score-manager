@@ -118,7 +118,7 @@ function isEvidenceAddress(item: string): boolean {
  * the judgement is still good, and the merge keeps the old evidence when none is left. An address
  * followed by words ("https://github.com/x (README)") keeps the address.
  */
-function evidenceUrls(value: unknown, issues: string[]): { urls: string[]; dropped: number } {
+export function evidenceUrls(value: unknown, issues: string[]): { urls: string[]; dropped: number } {
   if (!Array.isArray(value)) {
     issues.push("evidence: must be an array");
     return { urls: [], dropped: 0 };

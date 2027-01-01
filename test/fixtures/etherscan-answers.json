@@ -1,0 +1,55 @@
+{
+ "about": "Etherscan API v2 getsourcecode answers in the shape its documentation gives (none was recorded: no key was available): a contract with no verified source, a refused key, a rate limit, and a Vyper contract.",
+ "unverified": {
+  "status": "1",
+  "message": "OK",
+  "result": [
+   {
+    "SourceCode": "",
+    "ABI": "Contract source code not verified",
+    "ContractName": "",
+    "CompilerVersion": "",
+    "OptimizationUsed": "",
+    "Runs": "",
+    "ConstructorArguments": "",
+    "EVMVersion": "Default",
+    "Library": "",
+    "LicenseType": "",
+    "Proxy": "0",
+    "Implementation": "",
+    "SwarmSource": ""
+   }
+  ]
+ },
+ "refused": {
+  "status": "0",
+  "message": "NOTOK",
+  "result": "Invalid API Key"
+ },
+ "limited": {
+  "status": "0",
+  "message": "NOTOK",
+  "result": "Max calls per sec rate limit reached (3/sec)"
+ },
+ "vyper": {
+  "status": "1",
+  "message": "OK",
+  "result": [
+   {
+    "SourceCode": "# @version 0.3.7\n\n@external\ndef ping() -> uint256:\n    return 1\n",
+    "ABI": "[]",
+    "ContractName": "Ping",
+    "CompilerVersion": "vyper:0.3.7",
+    "OptimizationUsed": "0",
+    "Runs": "0",
+    "ConstructorArguments": "",
+    "EVMVersion": "Default",
+    "Library": "",
+    "LicenseType": "MIT",
+    "Proxy": "0",
+    "Implementation": "",
+    "SwarmSource": ""
+   }
+  ]
+ }
+}

@@ -53,17 +53,24 @@ export interface JudgeParams {
   name: string;
   cid: string;
   today: string;
+  /** A site never judged: the prompt then says that there is no earlier evaluation. */
+  first?: boolean;
 }
+
+/** The only words the prompt of a site never judged holds that the prompt of a judged one does not. */
+export const NO_EARLIER_EVALUATION =
+  "Attila has never judged this site: there is no `previous-evaluation.json` and no `previous/`, `facts.md` lists no added, removed or changed files, `sameAsBefore` is false, and `name` is the site's own name for itself, as its page shows it. `repositories.json` is there instead.\n\n";
 
 /** The name and CID are values the watch has validated, never site text; they are the only things put into the prompt. */
 export function renderPrompt(template: string, p: JudgeParams): string {
-  const names = p.name.split(", ");
-  if (names.length < 1 || !names.every(isWatchedName)) throw new Error("the name is not a watched name");
+  const fixed = `ipfs://${p.cid}`;
+  if (p.name !== fixed && !p.name.split(", ").every(isWatchedName)) throw new Error("the name is not a watched name");
   if (!/^[a-z0-9]{10,100}$/.test(p.cid)) throw new Error("the CID is not a plain lowercase string");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(p.today)) throw new Error("today is not a date");
-  return template.replaceAll("{{name}}", p.name).replaceAll("{{cid}}", p.cid).replaceAll("{{today}}", p.today);
+  return template.replaceAll("{{earlier}}", p.first === true ? NO_EARLIER_EVALUATION : "").replaceAll("{{name}}", p.name).replaceAll("{{cid}}", p.cid).replaceAll("{{today}}", p.today);
 }
 
+/** The website judge's schema as one line of JSON, as `--json-schema` takes it. A contract's is `readContractSchema` (contract-judge.ts). */
 export function readSchema(appDir: string): string {
   const file = path.join(appDir, "watch", "judge", "schema.json");
   return JSON.stringify(JSON.parse(readFileSync(file, "utf8")));
@@ -97,6 +104,16 @@ export function judgeCommand(config: Config, job: JudgePaths, schemaMin: string)
     ...judgeFlags(config.model, config.maxTurns, schemaMin),
   ];
   return { command: "sudo", args };
+}
+
+/**
+ * The judge's command with no sudo and no sandbox, on the signed-in account of the machine it runs on: for a dry run by hand
+ * on a machine that has no judge user (contract-dry-run.ts). The flags are the same, so the answer is the one the sandboxed
+ * judge would give; what is missing is the isolation, so only a contract the person running it chose is read this way.
+ */
+export function directJudgeCommand(config: Config, _job: JudgePaths, schemaMin: string): { command: string; args: string[] } {
+  const home = process.env.HOME ?? "/";
+  return { command: "env", args: [`HOME=${home}`, ...JUDGE_ENV, "timeout", String(config.judgeTimeoutS), config.claudeBin, ...judgeFlags(config.model, config.maxTurns, schemaMin)] };
 }
 
 export interface JudgeRun {
@@ -140,9 +157,12 @@ export function judgeFailure(parsed: JudgeOutput, exitCode: number | null): { er
   return unavailable ? { error: `the judge is unavailable (${why})`, unavailable } : { error: `the judge gave no structured answer (${why})`, unavailable };
 }
 
-/** Runs the judge with the prompt on stdin and reads its structured answer from the JSON the CLI prints. */
-export async function runJudge(config: Config, job: JudgePaths, prompt: string): Promise<JudgeRun> {
-  const { command, args } = judgeCommand(config, job, readSchema(config.appDir));
+/**
+ * Runs the judge with the prompt on stdin and reads its structured answer from the JSON the CLI prints. The schema is the
+ * one the prompt asks the answer in (the website's or a contract's); `build` is the sandboxed command unless a dry run says otherwise.
+ */
+export async function runJudge(config: Config, job: JudgePaths, prompt: string, schemaMin: string, build: typeof judgeCommand = judgeCommand): Promise<JudgeRun> {
+  const { command, args } = build(config, job, schemaMin);
   const env: Record<string, string> = { PATH: process.env.PATH ?? "/usr/bin:/bin" };
   if (config.oauthToken !== undefined) env.CLAUDE_CODE_OAUTH_TOKEN = config.oauthToken;
   const result = await run(command, args, {

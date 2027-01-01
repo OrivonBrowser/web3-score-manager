@@ -1,0 +1,125 @@
+{
+  "id": "caip10:eip155:1:0x6b175474e89094c44da98b954eedeac495271d0f",
+  "chain": 1,
+  "block": 26448125,
+  "codeHash": "0x4e36f96ee1667a663dfaac57c4d185a0e369a3a217e0079d49620f34f85d1ac7",
+  "kind": "plain",
+  "identifier": "caip10:eip155:1:0x6b175474e89094c44da98b954eedeac495271d0f",
+  "verified": true,
+  "source": {
+    "service": "sourcify",
+    "match": "exact",
+    "dir": "/var/lib/attila-watch/facts/dai/source",
+    "compiler": "0.5.12+commit.7709ece9",
+    "contractName": "Dai"
+  },
+  "functions": [
+    {
+      "selector": "0x095ea7b3",
+      "signature": "approve(address,uint256)",
+      "params": [
+        "usr",
+        "wad"
+      ],
+      "payable": false
+    },
+    {
+      "selector": "0x9dc29fac",
+      "signature": "burn(address,uint256)",
+      "params": [
+        "usr",
+        "wad"
+      ],
+      "payable": false
+    },
+    {
+      "selector": "0x9c52a7f1",
+      "signature": "deny(address)",
+      "params": [
+        "guy"
+      ],
+      "payable": false
+    },
+    {
+      "selector": "0x40c10f19",
+      "signature": "mint(address,uint256)",
+      "params": [
+        "usr",
+        "wad"
+      ],
+      "payable": false
+    },
+    {
+      "selector": "0xbb35783b",
+      "signature": "move(address,address,uint256)",
+      "params": [
+        "src",
+        "dst",
+        "wad"
+      ],
+      "payable": false
+    },
+    {
+      "selector": "0x8fcbaf0c",
+      "signature": "permit(address,address,uint256,uint256,bool,uint8,bytes32,bytes32)",
+      "params": [
+        "holder",
+        "spender",
+        "nonce",
+        "expiry",
+        "allowed",
+        "v",
+        "r",
+        "s"
+      ],
+      "payable": false
+    },
+    {
+      "selector": "0xf2d5d56b",
+      "signature": "pull(address,uint256)",
+      "params": [
+        "usr",
+        "wad"
+      ],
+      "payable": false
+    },
+    {
+      "selector": "0xb753a98c",
+      "signature": "push(address,uint256)",
+      "params": [
+        "usr",
+        "wad"
+      ],
+      "payable": false
+    },
+    {
+      "selector": "0x65fae35e",
+      "signature": "rely(address)",
+      "params": [
+        "guy"
+      ],
+      "payable": false
+    },
+    {
+      "selector": "0xa9059cbb",
+      "signature": "transfer(address,uint256)",
+      "params": [
+        "dst",
+        "wad"
+      ],
+      "payable": false
+    },
+    {
+      "selector": "0x23b872dd",
+      "signature": "transferFrom(address,address,uint256)",
+      "params": [
+        "src",
+        "dst",
+        "wad"
+      ],
+      "payable": false
+    }
+  ],
+  "addresses": [],
+  "delegatecall": false
+}

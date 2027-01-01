@@ -1,0 +1,13 @@
+{
+  "injectionSuspected": false,
+  "unpinnable": false,
+  "level": 2,
+  "summary": "A contract whose owner can have it call any other contract, and change its note. Nothing in it holds funds.",
+  "concerns": "",
+  "evidence": [],
+  "reliesOn": [],
+  "functions": [
+    { "selector": "0x1cff79cd", "refused": "forwards-authority" },
+    { "selector": "0x2d7b299d", "does": "Set the note to {text}", "note": "Only the owner can call it.", "movesValue": false, "grantsPower": false }
+  ]
+}

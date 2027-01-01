@@ -8,7 +8,7 @@ After=network-online.target ipfs.service
 Type=oneshot
 User=@SERVICE_USER@
 Group=@SERVICE_USER@
-SupplementaryGroups=attila-judge
+SupplementaryGroups=attila-judge attila-panel
 EnvironmentFile=/etc/attila-watch/secrets.env
 Environment=APP_DIR=/opt/attila-watch/app
 Environment=PATH=/usr/local/bin:/usr/bin:/bin

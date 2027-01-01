@@ -9,6 +9,8 @@ const VECTORS: [string, string][] = [
   ["arw:7hY2dQxLwq0tZ5Nf_3vKpB8mR1cJ4sEoUaGiTkWnXyA", "68"],
   ["btmh:12200123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "26"],
   ["btih:0123456789abcdef0123456789abcdef01234567", "4f"],
+  // The copy identifier of Orivon ID's resolver (R1): a clone of ENS's PermissionedResolver, tied to its implementation.
+  ["evmcode:eip155:1:0xff57f28f656c69868fdeb4be6c6384dcab4ca2063756ff519b823536d862b82b:0xfaa23592aca10a6d8875b18ea86954e8eb6d8d72", "c7"],
 ];
 
 test("bucket test vectors at 2 hex characters", () => {
@@ -19,4 +21,10 @@ test("bucket widths follow the full hash prefix", () => {
   assert.equal(bucketOf(VECTORS[0]![0], 8), "4c965259");
   assert.equal(bucketOf(VECTORS[1]![0], 4), "daf1");
   assert.equal(bucketOf(VECTORS[2]![0], 1), "c");
+});
+
+test("the evmcode vector hashes to c7727d07 and sits in bucket c7", () => {
+  const id = "evmcode:eip155:1:0xff57f28f656c69868fdeb4be6c6384dcab4ca2063756ff519b823536d862b82b:0xfaa23592aca10a6d8875b18ea86954e8eb6d8d72";
+  assert.equal(bucketOf(id, 8), "c7727d07");
+  assert.equal(bucketOf(id, 2), "c7");
 });

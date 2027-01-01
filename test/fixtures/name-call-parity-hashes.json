@@ -1,0 +1,8 @@
+{
+  "about": "The hash Orivon's own reader and canonical JSON make of each entry of name-call-parity-manifest.json: the output of src/loader/manifest/name-call-contracts.ts (readNameCallContracts) and src/standards/canonical-json.ts, each entry as `sha256:` and the SHA-256 of canonicalJson(JSON.parse(JSON.stringify(entry))). Recomputed in Orivon, never here.",
+  "hashes": [
+    "sha256:137954758e3aa191b8b30bc8372140bb08352b5b04f0cbed8a48f591ef81854b",
+    "sha256:d8f28ef690f5ef55f1d5b8fb38236c3cd6fdb095f2d6c57c0c7169dad6ad8a20",
+    "sha256:cee7f655076597ca77863af13e16d9bb4208d93f0c3632cbd669be1c0227ce53"
+  ]
+}

@@ -1,0 +1,9 @@
+[Unit]
+Description=Start the Attila watch when the panel leaves a request
+
+[Path]
+PathExistsGlob=/var/lib/attila-panel/requests/*.json
+Unit=attila-watch.service
+
+[Install]
+WantedBy=multi-user.target

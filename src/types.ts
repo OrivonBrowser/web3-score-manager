@@ -36,6 +36,27 @@ export interface Part {
   id?: string;
 }
 
+/** What one call of a contract does, explained from its verified ABI. Operation evaluations only. */
+export interface FunctionExplanation {
+  /** `0x` and 8 lowercase hex: the first 4 bytes of the keccak-256 of `signature`. */
+  selector: string;
+  /** Canonical, as hashed: `register(string,address,address,bytes32)`. */
+  signature: string;
+  /** One name for each top-level type of `signature`. */
+  params: string[];
+  /** A sentence; `{name}` stands for the value of a param. */
+  does: string;
+  note?: string;
+  /** The name of the one `bytes[]` param whose items are calls to the same contract, as in `multicall(bytes[])`. */
+  calls?: string;
+  /** Display hints by param name: the `bytes` param holds a DNS wire-format name (ENS's encoding). `dns-name` is the one form. */
+  show?: Record<string, "dns-name">;
+  /** The call can move the sender's coins, tokens or names, directly or through an allowance it spends. */
+  movesValue: boolean;
+  /** The call gives an address power over the sender's assets or names, or changes who controls them. */
+  grantsPower: boolean;
+}
+
 /** The evaluation object of the standard, as published in a bucket file. */
 export interface Evaluation {
   id: string;
@@ -47,6 +68,10 @@ export interface Evaluation {
   operations?: Part[];
   connections?: Part[];
   evidence?: string[];
+  /** Operation only: the calls of the contract the evaluation judges, explained from its verified ABI. */
+  functions?: FunctionExplanation[];
+  /** Operation only: the declarations of a name system's contract this provider read against the contract's verified source and found true: `sha256:` and 64 lower-case hex digits each, at most 16. */
+  nameCalls?: string[];
   /** The names that serve the judged build (website only); a score counts at these names. */
   names?: string[];
   /** Website and integration only. */
@@ -59,11 +84,13 @@ export interface Evaluation {
 
 /**
  * One evaluation file under scores/: `ids` replaces `id`, `subject` repeats the directory. `names`
- * is published with every entry, and watched by `moved`.
+ * is published with every entry, and watched by `moved`. `codeHash` stays in the source file.
  */
 export interface SourceEvaluation extends Omit<Evaluation, "id"> {
   subject: Subject;
   ids: string[];
+  /** Operation only, never published: the keccak-256 of the runtime code the watch judged, `0x` and 64 lowercase hex. `build` drops it. */
+  codeHash?: string;
 }
 
 export interface ProviderDescriptor {

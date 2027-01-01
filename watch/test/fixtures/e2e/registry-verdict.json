@@ -1,0 +1,20 @@
+{
+  "injectionSuspected": false,
+  "unpinnable": false,
+  "level": 4,
+  "summary": "A registry that counts how many accounts hold each role. Whoever holds role 31 can upgrade it, and the reads below show nobody does.",
+  "concerns": "",
+  "evidence": [],
+  "reliesOn": [],
+  "proofs": [
+    {
+      "power": "upgrade",
+      "reads": [{ "signature": "roleCount(uint256)", "args": ["31"], "expect": "0" }],
+      "why": "The upgrade is a call that needs role 31, and no account holds it."
+    }
+  ],
+  "levelIfHeld": 2,
+  "functions": [
+    { "selector": "0x160e3f3d", "does": "Give one more account the role {role}", "movesValue": false, "grantsPower": true }
+  ]
+}

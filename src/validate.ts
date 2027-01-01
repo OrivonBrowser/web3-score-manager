@@ -1,7 +1,9 @@
 import { canonicalise } from "./identifiers.ts";
 import { MAX_NOTE, isMarkId, plainText } from "./mark-values.ts";
+import { parseSignature, selectorOf } from "./signature.ts";
+import type { ParsedSignature, TopLevelType } from "./signature.ts";
 import { STANDARD, SUBJECTS, WARNING_KINDS, judgesContent } from "./types.ts";
-import type { Issue, Part, ProviderDescriptor, Security, SourceEvaluation, Subject, Trustlessity, Warning } from "./types.ts";
+import type { FunctionExplanation, Issue, Part, ProviderDescriptor, Security, SourceEvaluation, Subject, Trustlessity, Warning } from "./types.ts";
 
 export const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
@@ -89,7 +91,7 @@ class Collector {
   }
 }
 
-function realDate(value: string): boolean {
+export function realDate(value: string): boolean {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!m) return false;
   const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
@@ -184,6 +186,201 @@ function warnings(c: Collector, value: unknown, subject: Subject | undefined): W
   return out;
 }
 
+const FUNCTION_KEYS = ["selector", "signature", "params", "does", "note", "calls", "show", "movesValue", "grantsPower"];
+const SELECTOR = /^0x[0-9a-f]{8}$/;
+const PARAM_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,31}$/;
+const MAX_FUNCTIONS = 64;
+const MAX_DOES = 100;
+const MAX_FUNCTION_NOTE = 300;
+export const MAX_PLACEHOLDERS = 4;
+const SHOW_FORM = "dns-name";
+
+/** Text from a file as a message shows it: quoted, at most 80 characters, and nothing but printable ASCII. */
+function printable(text: string): string {
+  return JSON.stringify(text.slice(0, 80).replace(/[^\x20-\x7e]/g, "?"));
+}
+
+/** What `calls` is: the name of the one param of type `bytes[]`, or undefined when it breaks a rule (reported) or the function is unreadable already. */
+function callsParam(c: Collector, value: unknown, at: string, params: string[] | undefined, parsed: ParsedSignature | undefined): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "string") return void c.add(at, "must be the name of one param of type bytes[]");
+  if (params === undefined || parsed === undefined || !parsed.ok) return undefined;
+  const index = params.indexOf(value);
+  if (index < 0) return void c.add(at, `${printable(value)} names no param of the function`);
+  const type = parsed.types[index]?.text;
+  if (type !== "bytes[]") return void c.add(at, `${value} is a ${type} param; calls names a bytes[] param`);
+  return value;
+}
+
+/** What `show` is: the object when every entry is sound, and the names whose entries are, which are the ones a `does` placeholder may use. */
+function shownParams(
+  c: Collector,
+  value: unknown,
+  at: string,
+  params: string[] | undefined,
+  parsed: ParsedSignature | undefined,
+): { show?: Record<string, "dns-name">; usable: ReadonlySet<string> } {
+  const usable = new Set<string>();
+  if (value === undefined) return { usable };
+  if (!isObj(value) || Object.keys(value).length === 0) {
+    c.add(at, `must be an object mapping a param name to "${SHOW_FORM}"; leave the field out to show nothing`);
+    return { usable };
+  }
+  const entries: [string, "dns-name"][] = [];
+  for (const [name, form] of Object.entries(value)) {
+    const where = PARAM_NAME.test(name) ? `${at}.${name}` : `${at}[${printable(name)}]`;
+    let sound = true;
+    if (form !== SHOW_FORM) {
+      c.add(where, `must be "${SHOW_FORM}", the one form there is`);
+      sound = false;
+    }
+    if (params !== undefined && parsed?.ok) {
+      const index = params.indexOf(name);
+      const type = parsed.types[index]?.text;
+      if (index < 0) {
+        c.add(where, `${printable(name)} names no param of the function`);
+        sound = false;
+      } else if (type !== "bytes") {
+        c.add(where, `${name} is a ${type} param; ${SHOW_FORM} is for a bytes param`);
+        sound = false;
+      }
+    } else sound = false;
+    if (sound) {
+      usable.add(name);
+      entries.push([name, SHOW_FORM]);
+    }
+  }
+  return entries.length === Object.keys(value).length ? { show: Object.fromEntries(entries), usable } : { usable };
+}
+
+/** The rule a `does` sentence breaks, or undefined: each `{name}` is a param a person reads as one value, and no other brace is there. */
+export function placeholderProblem(does: string, params: string[], types: TopLevelType[], shown: ReadonlySet<string>): string | undefined {
+  const named = [...does.matchAll(/\{([^{}]*)\}/g)];
+  if (named.length > MAX_PLACEHOLDERS) return `holds ${named.length} placeholders; at most ${MAX_PLACEHOLDERS}`;
+  for (const [, name = ""] of named) {
+    const at = params.indexOf(name);
+    if (at < 0) return `{${name}} names no param`;
+    const type = types[at];
+    if (type !== undefined && !type.fillable && !shown.has(name)) {
+      return `{${name}} is a ${type.text} param; only an address, bool, string, uintN, intN, bytesN or a bytes param that show marks "${SHOW_FORM}" can fill a placeholder`;
+    }
+  }
+  if (/[{}]/.test(does.replace(/\{[^{}]*\}/g, ""))) return "has a { or } that is not a {param} placeholder";
+  return undefined;
+}
+
+/** One entry of `functions`: every rule it breaks is reported, and the caller names the function in each message. */
+function explainedFunction(c: Collector, item: unknown, at: string, seen: Map<string, string>): FunctionExplanation | undefined {
+  if (!isObj(item)) return void c.add(at, "must be an object");
+  c.unknownFields(item, FUNCTION_KEYS, at);
+
+  const signature = c.string(item, "signature", at, 1, 256, true);
+  const parsed = signature === undefined ? undefined : parseSignature(signature);
+  if (parsed !== undefined && !parsed.ok) c.add(`${at}.signature`, parsed.message);
+
+  let selector: string | undefined;
+  if (item.selector === undefined) c.add(`${at}.selector`, "required");
+  else if (typeof item.selector !== "string" || !SELECTOR.test(item.selector)) c.add(`${at}.selector`, "must be 0x and 8 lowercase hex characters");
+  else {
+    selector = item.selector;
+    if (parsed?.ok && signature !== undefined && selector !== selectorOf(signature)) {
+      c.add(`${at}.selector`, `is not the first 4 bytes of the keccak-256 of the signature, which are ${selectorOf(signature)}`);
+    }
+    const first = seen.get(selector);
+    if (first !== undefined) c.add(`${at}.selector`, `${selector} is already explained by ${first}`);
+    else seen.set(selector, at);
+  }
+
+  let params: string[] | undefined;
+  if (item.params === undefined) c.add(`${at}.params`, "required");
+  else if (!Array.isArray(item.params)) c.add(`${at}.params`, "must be an array of names, one for each top-level type of the signature");
+  else {
+    const names: string[] = [];
+    item.params.forEach((name, i) => {
+      if (typeof name !== "string" || !PARAM_NAME.test(name)) return void c.add(`${at}.params[${i}]`, "must be 1 to 32 characters of letters, digits and _, not starting with a digit");
+      if (names.includes(name)) return void c.add(`${at}.params[${i}]`, `${name} is named twice`);
+      names.push(name);
+    });
+    if (parsed?.ok && item.params.length !== parsed.types.length) {
+      c.add(`${at}.params`, `must hold one name for each of the signature's ${parsed.types.length} top-level types, not ${item.params.length}`);
+    } else if (names.length === item.params.length) params = names;
+  }
+
+  const calls = callsParam(c, item.calls, `${at}.calls`, params, parsed);
+  const { show, usable } = shownParams(c, item.show, `${at}.show`, params, parsed);
+
+  const does = c.string(item, "does", at, 1, MAX_DOES, true);
+  if (does !== undefined && parsed?.ok && params !== undefined) {
+    const problem = placeholderProblem(does, params, parsed.types, usable);
+    if (problem !== undefined) c.add(`${at}.does`, problem);
+  }
+  const note = c.string(item, "note", at, 1, MAX_FUNCTION_NOTE, false);
+  for (const key of ["movesValue", "grantsPower"] as const) {
+    if (item[key] === undefined) c.add(`${at}.${key}`, "required");
+    else if (typeof item[key] !== "boolean") c.add(`${at}.${key}`, "must be true or false");
+  }
+  if (signature === undefined || selector === undefined || params === undefined || does === undefined) return undefined;
+  return {
+    selector,
+    signature,
+    params,
+    does,
+    ...(note !== undefined && { note }),
+    ...(calls !== undefined && { calls }),
+    ...(show !== undefined && { show }),
+    movesValue: item.movesValue === true,
+    grantsPower: item.grantsPower === true,
+  };
+}
+
+function functions(c: Collector, value: unknown, subject: Subject | undefined): FunctionExplanation[] | undefined {
+  if (value === undefined) return undefined;
+  if (subject !== undefined && subject !== "operation") return void c.add("functions", "allowed only on an operation evaluation");
+  if (!Array.isArray(value) || value.length < 1 || value.length > MAX_FUNCTIONS) {
+    return void c.add("functions", `must be an array of 1 to ${MAX_FUNCTIONS} functions; leave the field out to explain nothing`);
+  }
+  const out: FunctionExplanation[] = [];
+  const seen = new Map<string, string>();
+  value.forEach((item, i) => {
+    const at = `functions[${i}]`;
+    const start = c.issues.length;
+    const explained = explainedFunction(c, item, at, seen);
+    const named = isObj(item) && typeof item.signature === "string" ? `function ${printable(item.signature)}: ` : "";
+    for (const issue of c.issues.slice(start)) issue.message = `${named}${issue.message}`;
+    if (explained !== undefined) out.push(explained);
+  });
+  return out;
+}
+
+const CODE_HASH = /^0x[0-9a-f]{64}$/;
+
+/** `codeHash`: the code the watch judged, kept in the source file so a later run can tell the code changed. It is never built into a bucket. */
+function codeHash(c: Collector, value: unknown, subject: Subject | undefined): string | undefined {
+  if (value === undefined) return undefined;
+  if (subject !== undefined && subject !== "operation") return void c.add("codeHash", "allowed only on an operation evaluation");
+  if (typeof value !== "string" || !CODE_HASH.test(value)) return void c.add("codeHash", "must be 0x and 64 lowercase hex characters");
+  return value;
+}
+
+export const MAX_NAME_CALLS = 16;
+const NAME_CALL_HASH = /^sha256:[0-9a-f]{64}$/;
+
+/** `nameCalls`: the hashes of the declarations this provider confirms, each once, in the form Orivon's reader takes. */
+function nameCalls(c: Collector, value: unknown, subject: Subject | undefined): string[] | undefined {
+  if (value === undefined) return undefined;
+  if (subject !== undefined && subject !== "operation") return void c.add("nameCalls", "allowed only on an operation evaluation");
+  if (!Array.isArray(value) || value.length < 1 || value.length > MAX_NAME_CALLS) {
+    return void c.add("nameCalls", `must be an array of 1 to ${MAX_NAME_CALLS} hashes; leave the field out to confirm nothing`);
+  }
+  const out: string[] = [];
+  value.forEach((item, i) => {
+    if (typeof item !== "string" || !NAME_CALL_HASH.test(item)) return void c.add(`nameCalls[${i}]`, "must be sha256: and 64 lower-case hexadecimal digits");
+    if (out.includes(item)) return void c.add(`nameCalls[${i}]`, `${item} is listed twice`);
+    out.push(item);
+  });
+  return out;
+}
+
 function security(c: Collector, value: unknown, subject: Subject | undefined): Security | undefined {
   if (value === undefined) return undefined;
   if (subject !== undefined && !judgesContent(subject)) return void c.add("security", JUDGES_CONTENT);
@@ -262,7 +459,7 @@ export function validateSource(
   }
   c.unknownFields(
     value,
-    ["subject", "ids", "names", "name", "version", "evaluated", "trustlessity", "summary", "operations", "connections", "evidence", "warnings", "security", "mark"],
+    ["subject", "ids", "names", "name", "version", "evaluated", "trustlessity", "summary", "operations", "connections", "evidence", "functions", "nameCalls", "codeHash", "warnings", "security", "mark"],
     "",
   );
 
@@ -307,6 +504,9 @@ export function validateSource(
     }
   }
   const links = evidence(c, value.evidence);
+  const explained = functions(c, value.functions, subject);
+  const confirmed = nameCalls(c, value.nameCalls, subject);
+  const judgedCode = codeHash(c, value.codeHash, subject);
   const warned = warnings(c, value.warnings, subject);
   const secured = security(c, value.security, subject);
   const marked = markId(c, value.mark, subject);
@@ -319,6 +519,9 @@ export function validateSource(
   if (operations !== undefined) evaluation.operations = operations;
   if (connections !== undefined) evaluation.connections = connections;
   if (links !== undefined) evaluation.evidence = links;
+  if (explained !== undefined) evaluation.functions = explained;
+  if (confirmed !== undefined) evaluation.nameCalls = confirmed;
+  if (judgedCode !== undefined) evaluation.codeHash = judgedCode;
   if (warned !== undefined) evaluation.warnings = warned;
   if (secured !== undefined) evaluation.security = secured;
   if (marked !== undefined) evaluation.mark = marked;
