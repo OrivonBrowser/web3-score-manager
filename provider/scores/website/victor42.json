@@ -5,18 +5,42 @@
     "cid:bafybeidzpytsjt7ovmtczzqwkh74e7uf5uvrfgnc4xsqaxz72n6xfl2r6m",
     "cid:bafybeiap4iasypvda5ovcunr4jrqmo4f5d4e5f6ibu4q6pv6yppzgjdyo4",
     "cid:bafybeiehzq7ff624h6bmratjdudypjaaufa5jbwx4uimcidjja2e4iplti",
-    "cid:bafybeie2tobib6qnk6lfptgjdlcfawgi2spfhrnogrvhoiz3kyyjzsabbe"
+    "cid:bafybeie2tobib6qnk6lfptgjdlcfawgi2spfhrnogrvhoiz3kyyjzsabbe",
+    "cid:bafybeid7ipg7z4yqjb7wnd54avuvpzjrm5ucrkh4z3f6sbkn5up2hzzlgy"
   ],
   "names": [
     "victor42.eth"
   ],
   "name": "Victor42",
-  "evaluated": "2026-11-17",
+  "evaluated": "2027-01-01",
   "trustlessity": {
     "level": 2,
     "privacy": false
   },
-  "summary": "Victor42's Chinese-language Hugo blog. It stays at Level 2: its pages carry Google Tag Manager (gtag.js) loading code that runs on the victor42.eth.limo address, third-party analytics code the visitor has not asked for. It also loads Lato from Google Fonts. Its images come from cdn.victor42.work.",
+  "summary": "Victor42's Chinese-language Hugo blog. It stays at Level 2: its pages carry Google Tag Manager (gtag.js) loading code that runs on the victor42.eth.limo address, third-party analytics the visitor has not asked for, and no public source is shown in the build's files. It also loads Lato from Google Fonts, node-vibrant from jsDelivr (pinned by integrity hash) and images from cdn.victor42.work.",
+  "operations": [
+    {
+      "name": "Read posts and pages",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Static Hugo pages served from the build's own files; the minified site script has no public source in the build."
+    },
+    {
+      "name": "Page colour extraction (node-vibrant)",
+      "trustlessity": {
+        "level": 2
+      },
+      "note": "Library loaded from cdn.jsdelivr.net with an integrity hash, so the browser rejects any other bytes; counts as the site's own code."
+    },
+    {
+      "name": "Google Tag Manager analytics",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Inline script adds gtag.js when the host is victor42.eth.limo; third-party code, no integrity hash."
+    }
+  ],
   "connections": [
     {
       "name": "Google Tag Manager (googletagmanager.com)",
@@ -38,6 +62,13 @@
         "level": 1
       },
       "note": "Post images and favicon fetched when the page opens."
+    },
+    {
+      "name": "jsDelivr CDN (cdn.jsdelivr.net)",
+      "trustlessity": {
+        "level": 2
+      },
+      "note": "node-vibrant 3.1.6 script fetched when the page opens, pinned by an integrity hash so the bytes are verified."
     }
   ]
 }
