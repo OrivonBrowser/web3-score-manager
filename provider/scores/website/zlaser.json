@@ -1,18 +1,19 @@
 {
   "subject": "website",
   "ids": [
-    "cid:bafybeiajneapq75yma2bsjaz2iluanh3xciq6akj6276ufuj6yc76g4gpi"
+    "cid:bafybeiajneapq75yma2bsjaz2iluanh3xciq6akj6276ufuj6yc76g4gpi",
+    "cid:bafybeifejktcxnnhim2yyovvf4pyon5zh4tmb2ybbhctogz2koshcuzkri"
   ],
   "names": [
     "zlaser.eth"
   ],
   "name": "ZLASER",
-  "evaluated": "2026-10-18",
+  "evaluated": "2027-01-01",
   "trustlessity": {
     "level": 3,
     "privacy": false
   },
-  "summary": "An artist site in a single plain HTML file with readable inline script, so the page is its own public source (no licence file). It runs no third-party code. It is not Level 4: when it opens it loads Google Fonts and an image from ImageKit, and it reads its works and exhibition log from JSONBin (api.jsonbin.io), a server it relies on.",
+  "summary": "An artist site in a single plain HTML file with readable inline script, so the page is its own public source (no licence file). It runs no third-party code, and its works and log data now sit inside the file. It is not Level 4: when it opens it loads Google Fonts and an image from ImageKit, and it shows artwork images from other hosts.",
   "connections": [
     {
       "name": "Google Fonts",
@@ -29,11 +30,11 @@
       "note": "Fetched when the page opens."
     },
     {
-      "name": "JSONBin API (api.jsonbin.io)",
+      "name": "Artwork image hosts (Verse, Teia cache, Pinata, Irys gateways)",
       "trustlessity": {
         "level": 1
       },
-      "note": "The works and log data are read from it when the page opens."
+      "note": "Images of works, loaded from these servers when the works are shown."
     }
   ],
   "evidence": [
