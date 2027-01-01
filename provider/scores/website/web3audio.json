@@ -1,25 +1,26 @@
 {
   "subject": "website",
   "ids": [
-    "cid:bafybeih5ds77qkb7njfogvq5amwb3ipt3pmnco7pycptmpzkphlcjtrpa4"
+    "cid:bafybeih5ds77qkb7njfogvq5amwb3ipt3pmnco7pycptmpzkphlcjtrpa4",
+    "cid:bafybeiflf6jlwg6msvrs2slecxkd4x4zaksh7rviah5p6vugdbgl25keaa"
   ],
   "names": [
     "web3audio.eth"
   ],
   "name": "web3audio.eth",
-  "evaluated": "2026-10-23",
+  "evaluated": "2027-01-01",
   "trustlessity": {
     "level": 2,
     "privacy": false
   },
-  "summary": "Web3 Audio, a wallet-native audio tools, marketplace and radio site. No public source was found. It stays at Level 2 because it runs third-party code when it opens: ethers from cdn.jsdelivr.net with no integrity hash and the GoatCounter analytics script from gc.zgo.at.",
+  "summary": "Web3 Audio, a wallet-native audio tools, marketplace and radio site. No public source was found. It stays at Level 2 because it runs third-party code on its own when it opens: the GoatCounter analytics script from gc.zgo.at, with no integrity hash. Ethers from cdn.jsdelivr.net also has no integrity hash.",
   "connections": [
     {
       "name": "cdn.jsdelivr.net (ethers 5.7.2)",
       "trustlessity": {
         "level": 1
       },
-      "note": "Script loaded when the page opens without an integrity hash."
+      "note": "Script loaded without an integrity hash, now only the first time the user opens Contact or Tip."
     },
     {
       "name": "GoatCounter (gc.zgo.at, web3audio.goatcounter.com)",
@@ -40,7 +41,7 @@
       "trustlessity": {
         "level": 1
       },
-      "note": "Now-playing, marketplace and community data fetched from the project server, repeatedly while the page is open."
+      "note": "Now-playing, marketplace, charts and community data fetched from the project server, repeatedly while the page is open."
     },
     {
       "name": "api.coinbase.com",
