@@ -4,19 +4,20 @@
     "cid:bafybeihsu5pjlof2xjrnfc7onqrsf4zjb4tgelcx44qo52uncelgeojeky",
     "cid:bafybeib6i6hupdmuvcid3lt6joiisd3lfoay2jsbokqhgs3et7o3dbf6ka",
     "cid:bafybeid2qeypmjxqspyc272qpmx6idzv23ebbp7ralcv7xj3zfxypobgzu",
-    "cid:bafybeih22q3mjqjpcsxzbixbjdp5fejmfzmmsrneg7gfqqxlq4v637xo3a"
+    "cid:bafybeih22q3mjqjpcsxzbixbjdp5fejmfzmmsrneg7gfqqxlq4v637xo3a",
+    "cid:bafybeidgk6zu7rmschjd56zo3zbnte4ch7g7fwqmyqyt4v6utwk4f2qgfa"
   ],
   "names": [
     "seedit.eth"
   ],
   "name": "Seedit",
   "version": "0.7.1",
-  "evaluated": "2026-11-26",
+  "evaluated": "2027-01-01",
   "trustlessity": {
     "level": 3,
     "privacy": false
   },
-  "summary": "Seedit, a peer-to-peer alternative to Reddit on the Plebbit/Bitsocial protocol, open source (GPL-3.0). It runs no third-party code, which is Level 3. It is not Level 4: it reads its default community lists from raw.githubusercontent.com and reads chain state from public Ethereum RPC servers with no light client, and nothing checks either.",
+  "summary": "Seedit, a peer-to-peer alternative to Reddit on the Plebbit/Bitsocial protocol, open source (GPL-3.0). It runs no third-party code, which is Level 3. It is not Level 4: it reads default community lists from raw.githubusercontent.com, community stats from stats.bitsocial.net, and chain state from public Ethereum RPC servers with no light client, and nothing checks any of them.",
   "operations": [
     {
       "name": "Load default community lists",
@@ -31,6 +32,13 @@
         "level": 1
       },
       "note": "Reads Ethereum state through public RPC endpoints, without a light client."
+    },
+    {
+      "name": "Load community statistics",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Community stats come from a Bitsocial-run API whose answers nothing checks."
     }
   ],
   "connections": [
@@ -39,7 +47,7 @@
       "trustlessity": {
         "level": 1
       },
-      "note": "Fetched when the page opens: the defaults list, default subscriptions and ten directory files."
+      "note": "Fetched when the page opens: the defaults list, default subscriptions, directory criteria and ten directory files."
     },
     {
       "name": "Ethereum RPC (publicnode.com, drpc.org, mevblocker.io, 1rpc.io, nodies.app)",
@@ -47,6 +55,20 @@
         "level": 1
       },
       "note": "POST requests start within seconds of opening; the page reads chain state from these servers, with no light client."
+    },
+    {
+      "name": "Community stats (stats.bitsocial.net)",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "GET of the community statistics API at page open; a centralized server."
+    },
+    {
+      "name": "Content routing (pleb.bot, routing.lol, routerofbitsocial.xyz, bsotracker)",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Provider lookups by CID at page open. These servers only find peers, so content is still checked by hash."
     }
   ],
   "evidence": [
