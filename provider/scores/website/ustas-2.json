@@ -2,13 +2,14 @@
   "subject": "website",
   "ids": [
     "cid:bafybeibsfp7ti4pfpig2qsaya4kpurb6w5ov3nke5lnnkypr2avwiu6ete",
-    "cid:bafybeifvdhzthcxuyhz5exmapczzanncuxogq5kqcxkmvrvxua5cbrsu5i"
+    "cid:bafybeifvdhzthcxuyhz5exmapczzanncuxogq5kqcxkmvrvxua5cbrsu5i",
+    "cid:bafybeihudzzmbrz4d2kb33wiqgo6egw4ztg4n7smmjfrnnwo24el66wld4"
   ],
   "names": [
     "ustas.eth"
   ],
   "name": "ustas",
-  "evaluated": "2026-12-03",
+  "evaluated": "2027-01-01",
   "trustlessity": {
     "level": 2,
     "privacy": false
