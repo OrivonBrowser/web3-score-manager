@@ -12,7 +12,8 @@
     "orivon.ubnet.eth",
     "4myauto.ubnet.eth",
     "035.ubnet.eth",
-    "audiotime.ubnet.eth"
+    "audiotime.ubnet.eth",
+    "time.ubnet.eth"
   ],
   "name": "UBNet profile page (default ENS template)",
   "evaluated": "2026-12-05",
