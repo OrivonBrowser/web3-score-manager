@@ -5,13 +5,14 @@
     "cid:bafybeiesmy6rsaglneqxbzkbdj5degzp2izydfadhl2vu3oyrp7k52fypu",
     "cid:bafybeia5eyombgegdwmvfzwisveadaaok2vdjkv5rklfdmcljysjrjc4km",
     "cid:bafybeig7u6nlhkewup3l653jfzo54snjq5keezeydeiep6t6cxhpl2rc3m",
-    "cid:bafybeid7vpteornwp32ky3aymse3x3hilovjdsmr5qv3j27udofnvl6n2i"
+    "cid:bafybeid7vpteornwp32ky3aymse3x3hilovjdsmr5qv3j27udofnvl6n2i",
+    "cid:bafybeihjwbshmaedjd2uqbcslpmpxfuebqzmbn2zye77d4k3qa6cf7v2km"
   ],
   "names": [
     "vitalik.eth"
   ],
   "name": "Vitalik Buterin's blog",
-  "evaluated": "2026-11-28",
+  "evaluated": "2027-01-01",
   "trustlessity": {
     "level": 3,
     "privacy": false
