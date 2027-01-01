@@ -1,5 +1,9 @@
 import { CID } from "multiformats/cid";
+<<<<<<< HEAD
+import { caip10Of } from "../src/contract-code.ts";
+=======
 import { contractIdOf } from "../src/contract-facts.ts";
+>>>>>>> 4c654374d791e191433d57997e1bd4d082b01c9a
 import { canonicalise } from "../src/identifiers.ts";
 import { DEFAULT_NODES } from "../src/name-call-chain.ts";
 import type { Subject } from "../src/types.ts";
@@ -101,7 +105,11 @@ function fromIpns(raw: string): Recognised {
 
 function fromContract(address: string, chain: number): Recognised {
   if (DEFAULT_NODES[chain] === undefined) return no(`That contract is on chain ${chain}. The bot reads contracts on Ethereum mainnet only.`);
+<<<<<<< HEAD
+  const id = caip10Of(chain, address.toLowerCase());
+=======
   const id = contractIdOf(`caip10:eip155:${chain}:${address.toLowerCase()}`).id;
+>>>>>>> 4c654374d791e191433d57997e1bd4d082b01c9a
   return {
     ok: true,
     options: [{ type: "operation", target: id, title: address.toLowerCase(), explain: "A smart contract. Scored now, and again when the code it runs changes.", periodic: true }],

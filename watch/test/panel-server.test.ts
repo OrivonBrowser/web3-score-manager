@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
+<<<<<<< HEAD
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+=======
 import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+>>>>>>> 4c654374d791e191433d57997e1bd4d082b01c9a
 import { request as httpRequest } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -252,3 +256,18 @@ test("it does not start without a password of twelve characters", () => {
   const read = settingsFromEnv({ CREDENTIALS_DIRECTORY: root });
   assert.deepEqual([read.password, read.host, read.port, read.origin, read.secureCookie], [PASSWORD, "127.0.0.1", 8095, "https://attila.orivonstack.com", true]);
 });
+<<<<<<< HEAD
+
+test("the panel loads neither the Solidity compiler nor the engine: it runs in little memory", () => {
+  const seen = new Set<string>();
+  const walk = (file: string): void => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    for (const [, from] of readFileSync(file, "utf8").matchAll(/^import (?!type )[^;]*?from "(\.[^"]+)";/gm)) walk(path.resolve(path.dirname(file), from!));
+  };
+  walk(path.join(import.meta.dirname, "..", "panel", "server.ts"));
+  const names = [...seen].map((f) => path.basename(f));
+  for (const heavy of ["contract-facts.ts", "name-call-source.ts", "engine.ts", "git.ts"]) assert.equal(names.includes(heavy), false, heavy);
+});
+=======
+>>>>>>> 4c654374d791e191433d57997e1bd4d082b01c9a
