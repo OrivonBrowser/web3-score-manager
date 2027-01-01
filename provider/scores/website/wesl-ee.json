@@ -2,13 +2,14 @@
   "subject": "website",
   "ids": [
     "cid:bafybeidu6pohujkjx3kbgzkonugipfhe57hxyedt5pbyiy52oxxddefqgm",
-    "cid:bafybeid32bixfoda36kj33uwb6w72ojto5njv3pmzhi77xndxktbwrsfxe"
+    "cid:bafybeid32bixfoda36kj33uwb6w72ojto5njv3pmzhi77xndxktbwrsfxe",
+    "cid:bafybeiatxap3fngt5u662h6ihjwewq4n2be5fqrifgfsgpbjtrsylj4jja"
   ],
   "names": [
     "wesl-ee.eth"
   ],
   "name": "wesl-ee wiki",
-  "evaluated": "2026-11-16",
+  "evaluated": "2027-01-01",
   "trustlessity": {
     "level": 2,
     "privacy": false
