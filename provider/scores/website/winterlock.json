@@ -6,32 +6,33 @@
     "cid:bafybeihmdhupbupfyqro4j5lvn4lkbsd2vrog7w5mekek6bjdoovnchun4",
     "cid:bafybeicillwjovwtq2e5cykwavlnlmhtf4j4zqepuq4yqdy2buxj3mcpxy",
     "cid:bafybeid4gyuivpvhrnfbiczyx2uv65ecaujiujdeacr5obvesblzy47wuq",
-    "cid:bafybeig326mtrmklrw3g7532jftauzk4ka7ygj343mpqjon33qmdao3lqq"
+    "cid:bafybeig326mtrmklrw3g7532jftauzk4ka7ygj343mpqjon33qmdao3lqq",
+    "cid:bafybeifufau7br2c7i7j2lrpun3jrj4ffg2dncepklsfg4sece3leo46nq"
   ],
   "names": [
     "winterlock.eth"
   ],
   "name": "Winterlock",
-  "evaluated": "2026-12-06",
+  "evaluated": "2027-01-01",
   "trustlessity": {
     "level": 3,
     "privacy": false
   },
-  "summary": "Winterlock, a landing page for hash-based owners of Safe accounts, with a Safe exposure check at /check/ and a new page about the freeze. Open source in johba37/winterlock.eth (no licence file seen); runs no third-party code and loads only its own files. It is not Level 4: the check sends the Safe address to RPC endpoints and Safe's Transaction Service, and nothing verifies their answers.",
+  "summary": "Winterlock, a post-quantum site for Ethereum: a landing page, research, a wallet page and a Safe exposure check at /check/. Open source (winterlock-eth/winterlock, no licence file seen); runs no third-party code and loads only its own files. It is not Level 4: the check sends the address to RPC endpoints and Safe's Transaction Service, and nothing verifies their answers.",
   "operations": [
     {
-      "name": "Landing page and hash-chain demo",
+      "name": "Landing, research, wallet and learning pages",
       "trustlessity": {
         "level": 4
       },
-      "note": "Static HTML with self-hosted fonts and images; the demo runs in the browser and makes no request."
+      "note": "Static HTML with self-hosted fonts and images; plain links to other sites load nothing from them. The Gas/$ switch reads a price.json snapshot shipped in the build."
     },
     {
-      "name": "Freeze explainer page",
+      "name": "Safe watch (links out to exposure.winterlock.app)",
       "trustlessity": {
-        "level": 4
+        "level": 1
       },
-      "note": "Static HTML with plain links to references (ethresear.ch, EIPs, Ethereum Magicians); it loads nothing from them."
+      "note": "The page only links to a separate server-run service; nothing is sent until the user follows the link, and that service is not part of this build."
     },
     {
       "name": "Safe exposure check: read owners, threshold, modules, balances",
@@ -65,6 +66,7 @@
     }
   ],
   "evidence": [
+    "https://github.com/winterlock-eth/winterlock",
     "https://github.com/johba37/winterlock.eth",
     "https://github.com/johba37/winterlock.eth/tree/main/exposure"
   ]
