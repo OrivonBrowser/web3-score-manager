@@ -139,7 +139,7 @@ function offeredFacts(integration: OfferedIntegration, siteDir: string, site: st
 
 function builtinFacts(row: string, source: { tag: string; dir: string }): string[] {
   const name = row.slice("builtin:".length);
-  const mention = new RegExp(`(builtin:|['"\`])${name.replace(/\./g, "\\.")}(?![a-z0-9_-])`);
+  const mention = new RegExp(`(builtin:|['"\`])${name.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}(?![a-z0-9_-])`);
   const mentions: string[] = [];
   for (const file of listFiles(source.dir).files) {
     if (!file.path.startsWith("src/") || !/\.(ts|js|json)$/.test(file.path) || /(^|\/)(tests?|e2e)\//.test(file.path)) continue;

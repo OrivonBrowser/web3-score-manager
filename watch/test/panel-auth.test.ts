@@ -15,6 +15,9 @@ test("the right password passes and a wrong one does not", () => {
   assert.equal(auth.check(PASSWORD), true);
   assert.equal(auth.check(`${PASSWORD} `), false);
   assert.equal(auth.check(""), false);
+  assert.equal(auth.check(PASSWORD.slice(0, -1)), false);
+  assert.equal(auth.check(`${PASSWORD}\0`), false, "what pads the block is not part of a password");
+  assert.equal(auth.check("x".repeat(100_000)), false);
 });
 
 test("a session lasts thirty days and no longer", () => {

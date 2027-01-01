@@ -1,4 +1,4 @@
-import { createHash, createHmac, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHmac, scryptSync, timingSafeEqual } from "node:crypto";
 
 // Who may use the panel: one password, a signed cookie that carries only its own end, and a limit on wrong guesses.
 
@@ -7,7 +7,17 @@ export const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
 
 const LABEL = "attila panel session v1";
 
-const digest = (text: string): Buffer => createHash("sha256").update(text).digest();
+const MAX_PASSWORD = 256;
+
+/** The password in a block of one size, so that two are compared in the same time whatever they hold; undefined for one that does not fit. */
+function block(password: string): Buffer | undefined {
+  const bytes = Buffer.from(password, "utf8");
+  if (bytes.length > MAX_PASSWORD) return undefined;
+  const out = Buffer.alloc(MAX_PASSWORD + 2);
+  bytes.copy(out);
+  out.writeUInt16BE(bytes.length, MAX_PASSWORD);
+  return out;
+}
 
 export interface Auth {
   check(password: string): boolean;
@@ -20,10 +30,14 @@ export function createAuth(password: string): Auth {
   if (password.length < MIN_PASSWORD) throw new Error(`the password must have at least ${MIN_PASSWORD} characters`);
   // Slow on purpose: a cookie that leaks must not be a fast way to try passwords.
   const key = scryptSync(password, LABEL, 32);
-  const wanted = digest(password);
+  const wanted = block(password);
+  if (wanted === undefined) throw new Error(`the password must have at most ${MAX_PASSWORD} bytes`);
   const sign = (expires: string): Buffer => createHmac("sha256", key).update(expires).digest();
   return {
-    check: (given) => timingSafeEqual(digest(given), wanted),
+    check(given) {
+      const tried = block(given);
+      return tried !== undefined && timingSafeEqual(tried, wanted);
+    },
     issue(now) {
       const expires = String(now + SESSION_MS);
       return `${expires}.${sign(expires).toString("base64url")}`;
