@@ -5,13 +5,14 @@
     "cid:bafybeib6i6hupdmuvcid3lt6joiisd3lfoay2jsbokqhgs3et7o3dbf6ka",
     "cid:bafybeid2qeypmjxqspyc272qpmx6idzv23ebbp7ralcv7xj3zfxypobgzu",
     "cid:bafybeih22q3mjqjpcsxzbixbjdp5fejmfzmmsrneg7gfqqxlq4v637xo3a",
-    "cid:bafybeidgk6zu7rmschjd56zo3zbnte4ch7g7fwqmyqyt4v6utwk4f2qgfa"
+    "cid:bafybeidgk6zu7rmschjd56zo3zbnte4ch7g7fwqmyqyt4v6utwk4f2qgfa",
+    "cid:bafybeidewlvoemgrxuowxk3uuzui2xbgd6et6o7vi5hs5ftp35d3ybgpla"
   ],
   "names": [
     "seedit.eth"
   ],
   "name": "Seedit",
-  "version": "0.7.1",
+  "version": "0.10.2",
   "evaluated": "2027-01-01",
   "trustlessity": {
     "level": 3,
