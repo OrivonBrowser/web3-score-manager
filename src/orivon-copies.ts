@@ -10,9 +10,20 @@ import path from "node:path";
  */
 export const COPIES: readonly string[] = ["confusables.json", "confusables.LICENSE.txt", "confusables.ts", "mark-values.ts", "reserved-words.ts"];
 
-/** The path of a copy's original in the Orivon checkout at `orivonRoot`: the table of lookalikes and its notice are in `src/protocols/resolution/`, every other file in `src/trust/`. */
-export const originalOf = (orivonRoot: string, name: string): string =>
-  path.join(orivonRoot, "src", name.startsWith("confusables.") ? path.join("protocols", "resolution") : "trust", name);
+/**
+ * The copies that are not in the fixture of mark and label cases because they are not rules about a string: the text a declaration is
+ * hashed as (`src/standards/canonical-json.ts` there). The same rule holds, and `test/name-calls.test.ts` pins this one's digest.
+ */
+export const HASH_COPIES: readonly string[] = ["canonical-json.ts"];
+
+/** Every file of this tool that is a copy of one of Orivon's. */
+export const ALL_COPIES: readonly string[] = [...COPIES, ...HASH_COPIES];
+
+/** The path of a copy's original in the Orivon checkout at `orivonRoot`: the table of lookalikes and its notice are in `src/protocols/resolution/`, the text a declaration is hashed as in `src/standards/`, every other file in `src/trust/`. */
+export const originalOf = (orivonRoot: string, name: string): string => {
+  const folder = name.startsWith("confusables.") ? path.join("protocols", "resolution") : HASH_COPIES.includes(name) ? "standards" : "trust";
+  return path.join(orivonRoot, "src", folder, name);
+};
 
 /** A text without its import lines, the only lines in which a copy may differ from its original: Orivon names a module by its `.js` file and this tool by its `.ts` one, and a JSON import carries its type. */
 export const withoutImports = (text: string): string =>
@@ -29,7 +40,7 @@ const read = (file: string): string | undefined => (existsSync(file) ? readFileS
 
 /** The copies, by name, that differ from the original in `orivonRoot` (the root of an Orivon checkout) or whose original is not there. `ownRoot` is the root of this tool. */
 export function differingCopies(orivonRoot: string, ownRoot: string): string[] {
-  return COPIES.filter((name) => {
+  return ALL_COPIES.filter((name) => {
     const original = read(originalOf(orivonRoot, name));
     const copy = read(path.join(ownRoot, "src", name));
     return original === undefined || copy === undefined || withoutImports(original) !== withoutImports(copy);
@@ -43,6 +54,6 @@ export function assertCopiesCurrent(orivonRoot: string | undefined, ownRoot: str
   }
   const stale = differingCopies(orivonRoot, ownRoot);
   if (stale.length > 0) {
-    throw new Error(`these files differ from Orivon's, in src/trust/ and src/protocols/resolution/ at ORIVON_REPO, or are missing there; copy them again: ${stale.join(", ")}`);
+    throw new Error(`these files differ from Orivon's, in src/trust/, src/protocols/resolution/ and src/standards/ at ORIVON_REPO, or are missing there; copy them again: ${stale.join(", ")}`);
   }
 }

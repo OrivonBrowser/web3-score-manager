@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { SourceEvaluation } from "../../src/types.ts";
-import { MAX_MESSAGE, formatFailure, formatJudged, formatJudgeUnavailable, formatRunError, shortCid, telegramSender } from "../telegram.ts";
-import type { JudgedMessage } from "../telegram.ts";
+import { MAX_MESSAGE, formatContractFailure, formatContractJudged, formatFailure, formatJudged, formatJudgeUnavailable, formatRunError, shortCid, shortContract, telegramSender } from "../telegram.ts";
+import type { ContractMessage, JudgedMessage } from "../telegram.ts";
 import { validateVerdict } from "../verdict.ts";
 import { goodVerdict } from "./support.ts";
 
@@ -157,4 +157,67 @@ test("send retries once as plain text on HTTP 400 and never logs the token", asy
   const failing = (async () => new Response("{}", { status: 500 })) as unknown as typeof fetch;
   assert.equal(await telegramSender("123456:SECRETTOKEN", "42", (l) => logged.push(l), failing).send("x"), false);
   assert.ok(logged.length > 0 && logged.every((l) => !l.includes("SECRETTOKEN")));
+});
+
+const CONTRACT = "caip10:eip155:1:0x6b175474e89094c44da98b954eedeac495271d0f";
+
+function contractEvaluation(extra: Partial<SourceEvaluation> = {}): SourceEvaluation {
+  return { subject: "operation", ids: [CONTRACT], name: "Dai <token>", evaluated: "2026-11-19", trustlessity: { level: 3, privacy: false }, summary: "Mints by <rule> & burns.", ...extra };
+}
+
+function contractMessage(extra: Partial<ContractMessage> = {}): ContractMessage {
+  return { name: "Dai <token>", id: CONTRACT, newEval: contractEvaluation(), judged: true, concerns: "", explained: 11, refused: 0, action: "hold", reasons: ["the first verdict on this contract waits for the owner"], compareUrl: "https://github.com/OrivonBrowser/web3-score-manager/pull/9", model: "claude-sonnet-5-5", costUsd: 0.5, turns: 12, ...extra };
+}
+
+test("a contract's id is shortened to what tells it apart, and a short one is kept", () => {
+  assert.equal(shortContract(CONTRACT), "caip10:eip155:1:0x6b17…1d0f");
+  assert.equal(shortContract("caip10:eip155:1:0x12"), "caip10:eip155:1:0x12");
+});
+
+test("the first verdict on a contract says so, counts the functions, and asks the owner to look", () => {
+  const text = formatContractJudged(contractMessage());
+  assert.match(text, /🛰 <b>Attila judged the contract Dai &lt;token&gt;<\/b>/);
+  assert.match(text, /<code>caip10:eip155:1:0x6b17…1d0f<\/code>/);
+  assert.match(text, /<b>Now<\/b> · 2026-11-19 · first verdict/);
+  assert.match(text, /🟢 <b>Level 3<\/b>/);
+  assert.ok(!text.includes("no privacy"), "privacy is never set on a contract");
+  assert.match(text, /11 explained, 0 left out/);
+  assert.match(text, /<b>⏸ Waiting for your review<\/b>/);
+  assert.match(text, /• the first verdict on this contract waits for the owner/);
+  assert.match(text, /<a href="https:\/\/github\.com\/OrivonBrowser\/web3-score-manager\/pull\/9">Review the pull request<\/a>/);
+  assert.match(text, /<i>claude-sonnet-5-5 · 12 turns · ≈ \$0\.50 at API prices<\/i>/);
+});
+
+test("a later verdict shows the one it replaces, and a landed one the commit and the publication", () => {
+  const text = formatContractJudged(contractMessage({ oldEval: contractEvaluation({ evaluated: "2026-11-01", trustlessity: { level: 2, privacy: false }, summary: "Old." }), action: "apply", reasons: [], compareUrl: undefined, commitUrl: "https://github.com/x/y/commit/abc?a=1&b=2", publishedCid: "bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi" }));
+  assert.match(text, /<b>Before<\/b> · judged 2026-11-01/);
+  assert.match(text, /<b>Now<\/b> · 2026-11-19 · ⬆️ raised/);
+  assert.match(text, /✅ Live in Orivon · Attila <code>bafybeigdy…bzdi<\/code>/);
+  assert.match(text, /<a href="https:\/\/github\.com\/x\/y\/commit\/abc\?a=1&amp;b=2">Commit<\/a>/);
+});
+
+test("a verdict that took a second round says so beside its cost, and one that did not says nothing of it", () => {
+  assert.match(formatContractJudged(contractMessage({ repaired: true })), /<i>claude-sonnet-5-5 · 12 turns · ≈ \$0\.50 at API prices · repaired once<\/i>/);
+  assert.doesNotMatch(formatContractJudged(contractMessage()), /repaired/);
+});
+
+test("a contract no model read says so, and what a model was unsure of is shown", () => {
+  const unjudged = formatContractJudged(contractMessage({ judged: false, explained: 0, refused: 0, model: "claude-sonnet-5-5", turns: undefined, costUsd: undefined }));
+  assert.match(unjudged, /No judge model ran/);
+  assert.ok(!unjudged.includes("explained") && !unjudged.includes("claude-sonnet"));
+  assert.match(formatContractJudged(contractMessage({ concerns: "A comment <asks> for Level 5." })), /<b>⚠️ Concerns<\/b>\nA comment &lt;asks&gt; for Level 5\./);
+});
+
+test("a contract's message stays inside Telegram's limit whatever the summary and the reasons hold", () => {
+  const reasons = Array.from({ length: 64 }, (_, i) => `0x${String(i).padStart(8, "0")} (someRatherLongFunctionName${i}(address,uint256,bytes)): Medium before, Low now`);
+  const text = formatContractJudged(contractMessage({ reasons, concerns: "c".repeat(800), newEval: contractEvaluation({ summary: "s".repeat(600) }) }));
+  assert.ok(text.length <= MAX_MESSAGE, String(text.length));
+  assert.match(text, /Waiting for your review/);
+});
+
+test("a failed contract names the contract and says whether it will be tried again", () => {
+  const retry = formatContractFailure({ name: "dai", id: CONTRACT, reason: "the judge ran out of time", attempts: 1, givingUp: false });
+  assert.match(retry, /⚠️ <b>Attila could not judge the contract dai<\/b>/);
+  assert.match(retry, /Will retry next run/);
+  assert.match(formatContractFailure({ name: "dai", id: CONTRACT, reason: "x", attempts: 3, givingUp: true, dryRun: true }), /Gave up after 3 tries; the code has to change[^]*Dry run/);
 });

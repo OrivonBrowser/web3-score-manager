@@ -78,6 +78,8 @@ export interface JudgedMessage {
   dryRun?: boolean;
   /** What the watch did with the names the build declares, one line each (`describePlan`). */
   nameLines?: string[];
+  /** What the watch found of the contracts a name system in the build declares, one line for each entry. */
+  nameCalls?: string[];
 }
 
 export function formatJudged(m: JudgedMessage): string {
@@ -105,6 +107,7 @@ export function formatJudged(m: JudgedMessage): string {
   if (operations.length > 0) blocks.push(text(""), bold("⚙️ Operations"), ...bullets(operations, "L"));
   if (m.verdict.concerns !== "") blocks.push(text(""), bold("⚠️ Concerns"), text(m.verdict.concerns));
   if (m.nameLines !== undefined && m.nameLines.length > 0) blocks.push(text(""), bold("🏷 Names the build declares"), ...m.nameLines.map((line) => text(`• ${line}`)));
+  if (m.nameCalls !== undefined && m.nameCalls.length > 0) blocks.push(text(""), bold("📜 Name calls"), ...m.nameCalls.map((line) => text(`• ${line}`)));
   blocks.push(text(""));
   if (m.dryRun) blocks.push(text("🧪 Dry run: nothing was pushed or published.", true));
   if (m.action === "hold") {
@@ -123,6 +126,80 @@ export function formatJudged(m: JudgedMessage): string {
   if (links.length > 0) blocks.push({ plain: "", wrap: () => `🔗 ${links.join(" · ")}`, fixed: true });
   const meta = [m.model, m.turns !== undefined ? `${m.turns} turns` : "", m.costUsd !== undefined ? `≈ $${m.costUsd.toFixed(2)} at API prices` : ""].filter((s) => s !== "");
   blocks.push({ plain: meta.join(" · "), wrap: (e) => `<i>${e}</i>`, fixed: true });
+  return render(blocks);
+}
+
+export interface ContractMessage {
+  /** The evaluation's name. */
+  name: string;
+  /** `caip10:eip155:<chain>:0x<address>`. */
+  id: string;
+  /** The evaluation the new one replaces; absent for the first verdict on the contract. */
+  oldEval?: SourceEvaluation;
+  newEval: SourceEvaluation;
+  /** A judge model read the source; false for a contract whose source is unverified or whose code cannot be pinned. */
+  judged: boolean;
+  /** What the judge was unsure of, or saw aimed at it. */
+  concerns: string;
+  explained: number;
+  refused: number;
+  action: "apply" | "hold";
+  reasons: string[];
+  commitUrl?: string;
+  compareUrl?: string;
+  publishedCid?: string;
+  model: string;
+  costUsd?: number;
+  turns?: number;
+  /** The judge's first answer failed validation and this one is its second, after the problems were listed: the cost and turns are both runs'. */
+  repaired?: boolean;
+  dryRun?: boolean;
+}
+
+/** `caip10:eip155:1:0x6b17...1d0f`: long enough to tell contracts apart in a message. */
+export function shortContract(id: string): string {
+  const at = id.lastIndexOf(":0x");
+  return at === -1 || id.length - at < 20 ? id : `${id.slice(0, at + 7)}…${id.slice(-4)}`;
+}
+
+function contractLevel(e: SourceEvaluation): Block {
+  const { level } = e.trustlessity;
+  return { plain: `Level ${level}`, wrap: (x) => `${BADGE[Math.min(level, 4)] ?? ""} <b>${x}</b>`, fixed: true };
+}
+
+/** One message to the owner for a contract Attila judged: held for review or saved, with what the owner needs to decide. */
+export function formatContractJudged(m: ContractMessage): string {
+  const blocks: Block[] = [
+    { plain: `Attila judged the contract ${m.name}`, wrap: (e) => `🛰 <b>${e}</b>`, fixed: true },
+    { plain: shortContract(m.id), wrap: (e) => `<code>${e}</code>`, fixed: true },
+    text(""),
+  ];
+  if (m.oldEval !== undefined) {
+    blocks.push({ plain: `judged ${m.oldEval.evaluated}`, wrap: (e) => `<b>Before</b> · ${e}`, fixed: true }, contractLevel(m.oldEval));
+    if (m.oldEval.summary) blocks.push(quote(m.oldEval.summary));
+    blocks.push(text(""));
+  }
+  const when = m.oldEval === undefined ? "first verdict" : direction(m.oldEval.trustlessity.level, m.newEval.trustlessity.level);
+  blocks.push({ plain: `${m.newEval.evaluated} · ${when}`, wrap: (e) => `<b>Now</b> · ${e}`, fixed: true }, contractLevel(m.newEval));
+  if (m.newEval.summary) blocks.push(quote(m.newEval.summary));
+  if (m.judged) blocks.push(text(""), bold("⚙️ Functions"), text(`${m.explained} explained, ${m.refused} left out`));
+  else blocks.push(text(""), text("No judge model ran: the source is not verified, or the code runs an address nothing pins.", true));
+  if (m.concerns !== "") blocks.push(text(""), bold("⚠️ Concerns"), text(m.concerns));
+  blocks.push(text(""));
+  if (m.dryRun) blocks.push(text("🧪 Dry run: nothing was pushed or published.", true));
+  if (m.action === "hold") {
+    blocks.push(bold("⏸ Waiting for your review"), ...m.reasons.map((r) => text(`• ${r}`)));
+    if (m.compareUrl) blocks.push({ plain: m.compareUrl.includes("/pull/") ? "Review the pull request" : "Open the pull request", wrap: (e) => `<a href="${escAttr(m.compareUrl!)}">${e}</a>`, fixed: true });
+  } else {
+    blocks.push(
+      m.publishedCid
+        ? { plain: shortCid(m.publishedCid), wrap: (e: string) => `✅ Live in Orivon · Attila <code>${e}</code>`, fixed: true }
+        : text(m.dryRun ? "✅ Would be applied." : "✅ Saved to main; publishing Attila is still to come.", true),
+    );
+    if (m.commitUrl) blocks.push({ plain: "", wrap: () => `🔗 <a href="${escAttr(m.commitUrl!)}">Commit</a>`, fixed: true });
+  }
+  const meta = [m.judged ? m.model : "", m.turns !== undefined ? `${m.turns} turns` : "", m.costUsd !== undefined ? `≈ $${m.costUsd.toFixed(2)} at API prices` : "", m.repaired === true ? "repaired once" : ""].filter((x) => x !== "");
+  if (meta.length > 0) blocks.push({ plain: meta.join(" · "), wrap: (e) => `<i>${e}</i>`, fixed: true });
   return render(blocks);
 }
 
@@ -148,6 +225,26 @@ export function formatFailure(m: FailureMessage): string {
     { plain: shortCid(m.cid), wrap: (e) => `Build <code>${e}</code>`, fixed: true },
     text(m.reason),
     text(m.givingUp ? `Gave up after ${m.attempts} tries.` : "Will retry next run.", true),
+  ];
+  if (m.dryRun) blocks.push(text("Dry run: nothing was pushed or published.", true));
+  return render(blocks);
+}
+
+export interface ContractFailureMessage {
+  name: string;
+  id: string;
+  reason: string;
+  attempts: number;
+  givingUp: boolean;
+  dryRun?: boolean;
+}
+
+export function formatContractFailure(m: ContractFailureMessage): string {
+  const blocks: Block[] = [
+    { plain: `Attila could not judge the contract ${m.name}`, wrap: (e) => `⚠️ <b>${e}</b>`, fixed: true },
+    { plain: shortContract(m.id), wrap: (e) => `<code>${e}</code>`, fixed: true },
+    text(m.reason),
+    text(m.givingUp ? `Gave up after ${m.attempts} tries; the code has to change before it is tried again.` : "Will retry next run.", true),
   ];
   if (m.dryRun) blocks.push(text("Dry run: nothing was pushed or published.", true));
   return render(blocks);

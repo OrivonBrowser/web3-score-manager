@@ -43,7 +43,7 @@ test("scales per subject", () => {
   rejects(website({ trustlessity: { level: 5 } }), "trustlessity.level");
   rejects(website({ trustlessity: { level: 0 } }), "trustlessity.level");
   rejects(website({ trustlessity: { level: 2.5 } }), "trustlessity.level");
-  const op = (level: number) => ({ subject: "operation", ids: ["caip10:eip155:1:0xab"], name: "Op", evaluated: "2026-10-03", trustlessity: { level } });
+  const op = (level: number) => ({ subject: "operation", ids: ["caip10:eip155:1:0x27264c6ae4ec65fd14c0fb55c2dc71eaa8956cb4"], name: "Op", evaluated: "2026-10-03", trustlessity: { level } });
   accepts(op(5), "operation");
   rejects(op(6), "trustlessity.level", "operation");
   const conn = (level: number) => ({ subject: "connection", ids: ["caip2:eip155:1"], name: "C", evaluated: "2026-10-03", trustlessity: { level } });
@@ -54,7 +54,7 @@ test("scales per subject", () => {
 test("privacy is allowed only where the scale says", () => {
   accepts(website({ trustlessity: { level: 4, privacy: true } }));
   rejects(website({ trustlessity: { level: 3, privacy: true } }), "trustlessity.privacy");
-  const op = (level: number, privacy: boolean) => ({ subject: "operation", ids: ["caip10:eip155:1:0xab"], name: "Op", evaluated: "2026-10-03", trustlessity: { level, privacy } });
+  const op = (level: number, privacy: boolean) => ({ subject: "operation", ids: ["caip10:eip155:1:0x27264c6ae4ec65fd14c0fb55c2dc71eaa8956cb4"], name: "Op", evaluated: "2026-10-03", trustlessity: { level, privacy } });
   accepts(op(4, true));
   accepts(op(5, true));
   rejects(op(3, true), "trustlessity.privacy");
@@ -69,7 +69,7 @@ test("operations and connections only on a website, parts on their own scales", 
   accepts(website({ operations: [part], connections: [{ ...part, trustlessity: { level: 3, privacy: true } }] }));
   rejects(website({ operations: [{ ...part, trustlessity: { level: 6 } }] }), "operations[0].trustlessity.level");
   rejects(website({ connections: [{ ...part, trustlessity: { level: 4 } }] }), "connections[0].trustlessity.level");
-  const op = { subject: "operation", ids: ["caip10:eip155:1:0xab"], name: "Op", evaluated: "2026-10-03", trustlessity: { level: 2 } };
+  const op = { subject: "operation", ids: ["caip10:eip155:1:0x27264c6ae4ec65fd14c0fb55c2dc71eaa8956cb4"], name: "Op", evaluated: "2026-10-03", trustlessity: { level: 2 } };
   rejects({ ...op, operations: [part] }, "operations", "operation");
   rejects(website({ operations: Array.from({ length: 33 }, () => part) }), "operations");
   accepts(website({ operations: Array.from({ length: 32 }, () => part) }));
@@ -77,7 +77,7 @@ test("operations and connections only on a website, parts on their own scales", 
 
 test("part ids must be identifiers of the part's subject", () => {
   const op = (id: string) => website({ operations: [{ name: "p", trustlessity: { level: 1 }, id }] });
-  accepts(op("caip10:eip155:1:0xab"));
+  accepts(op("caip10:eip155:1:0x27264c6ae4ec65fd14c0fb55c2dc71eaa8956cb4"));
   rejects(op("caip2:eip155:1"), "operations[0].id");
   const conn = (id: string) => website({ connections: [{ name: "p", trustlessity: { level: 1 }, id }] });
   accepts(conn("origin:https://api.example.com"));
@@ -205,7 +205,7 @@ test("canonicalisation: CIDv0 becomes base32 CIDv1", () => {
 });
 
 test("canonicalisation: caip10, caip2 and origin", () => {
-  assert.equal(canonicalise("caip10:eip155:1:0xAbC", "operation").ok, true);
+  assert.equal(canonicalise("caip10:eip155:1:0x27264C6AE4ec65fD14C0FB55C2Dc71eAa8956Cb4", "operation").ok, true);
   assert.equal(canonicalise("caip10:eip155:1", "operation").ok, false);
   assert.equal(canonicalise("caip2:eip155:1", "connection").ok, true);
   assert.equal(canonicalise("caip2:eip155", "connection").ok, false);

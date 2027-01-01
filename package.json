@@ -11,6 +11,6 @@
     "typecheck": "tsc --noEmit",
     "start": "node src/cli.ts serve --dir examples/orivon-test-provider"
   },
-  "dependencies": { "multiformats": "^13.3.0" },
+  "dependencies": { "@noble/hashes": "^1.8.0", "multiformats": "^13.3.0", "solc": "^0.8.28" },
   "devDependencies": { "@types/node": "^22.10.0", "typescript": "^5.9.0" }
 }

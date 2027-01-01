@@ -9,16 +9,23 @@ import type { NameState } from "../src/moved.ts";
 import type { SourceEvaluation } from "../src/types.ts";
 import { formatIssue } from "../src/types.ts";
 import { validateSource } from "../src/validate.ts";
+import { contractFacts, contractIdOf, networkFactsDeps } from "../src/contract-facts.ts";
+import { DEFAULT_NODES, fetchPost, rpcCaller } from "../src/name-call-chain.ts";
 import { loadConfig, secretsOf } from "./config.ts";
 import type { Config } from "./config.ts";
+import { loadIntake, runContracts } from "./contract-run.ts";
+import type { AppliedContract, ContractEnv } from "./contract-run.ts";
 import { buildFacts, loadBuildRecord, renderFactsMd, saveBuildRecord } from "./facts.ts";
 import { declaredNamesOf } from "./declared-names.ts";
+import { JobFailure, JudgeUnavailable, withoutSecrets } from "./failure.ts";
 import { readRegularFile } from "./fsutil.ts";
 import { commitEvaluation, headSha, pushBranch, pushMain, resetToOrigin, syncClone } from "./git.ts";
 import { openPullRequest } from "./github.ts";
-import { readTemplate, renderPrompt, runJudge } from "./judge.ts";
+import { readContractSchema } from "./contract-judge.ts";
+import { readSchema, readTemplate, renderPrompt, runJudge } from "./judge.ts";
 import { clip, log } from "./log.ts";
 import { decide, mergeEvaluation, newEvaluationFile, serialiseEvaluation, startsNewFile } from "./merge.ts";
+import { attachNameCalls } from "./name-calls.ts";
 import { parseProbe } from "./probe-result.ts";
 import type { ProbeSummary } from "./probe-result.ts";
 import { failed, run } from "./proc.ts";
@@ -27,18 +34,12 @@ import { createJob, fetchCommand, probeCommand, pruneJobs, removeTree, writeSrtS
 import type { Job } from "./sandbox.ts";
 import { loadState, markNotified, recordDone, recordFailure, runErrorDue, saveState, shouldSkip } from "./state.ts";
 import type { State } from "./state.ts";
-import { formatFailure, formatJudged, formatJudgeUnavailable, formatPublishFailure, formatRunError, telegramSender } from "./telegram.ts";
-import type { JudgedMessage } from "./telegram.ts";
+import { formatContractJudged, formatFailure, formatJudged, formatJudgeUnavailable, formatPublishFailure, formatRunError, telegramSender } from "./telegram.ts";
+import type { JudgedMessage, Telegram } from "./telegram.ts";
 import { findSecrets, validateVerdict } from "./verdict.ts";
 
 const RETRY_DELAY_MS = 30_000;
 const CONNECTION_ERROR = /connect|reach|refused|reset|EOF|unreachable|daemon|no such host/i;
-
-/** A site that could not be judged this time; the text is for the owner, so it never holds site text or secrets. */
-class JobFailure extends Error {}
-
-/** The judge could not be used (limit, API error, sign-in): every site would fail alike, so the run stops and no build loses a try. */
-class JudgeUnavailable extends JobFailure {}
 
 interface Group {
   file: string;
@@ -124,10 +125,6 @@ function loadOne(file: string): SourceEvaluation {
   return checked.evaluation;
 }
 
-function withoutSecrets(text: string, secrets: string[]): string {
-  return findSecrets(text, secrets) ? "(withheld: it held something shaped like a secret)" : text;
-}
-
 async function judgeGroup(config: Config, group: Group, secrets: string[], now: Date): Promise<Result> {
   const cid = group.id.slice(4);
   const names = group.names.join(", ");
@@ -200,7 +197,7 @@ async function judgeGroup(config: Config, group: Group, secrets: string[], now: 
   copyFileSync(group.file, path.join(job.input, "previous-evaluation.json"));
 
   const prompt = renderPrompt(readTemplate(config.appDir), { name: names, cid, today });
-  const judged = await runJudge(config, { dir: job.dir, input: job.input }, prompt);
+  const judged = await runJudge(config, { dir: job.dir, input: job.input }, prompt, readSchema(config.appDir));
   const leaked = findSecrets(judged.stdout, secrets);
   if (!judged.ok || leaked) {
     if (!leaked && judged.stderr !== "" && !findSecrets(judged.stderr, secrets)) log(`judge stderr: ${clip(judged.stderr, 300)}`);
@@ -233,7 +230,8 @@ async function judgeGroup(config: Config, group: Group, secrets: string[], now: 
     "",
     `Judged by the Attila watch with ${config.model}.`,
   ].join("\n");
-  const input = { file: target, content: serialiseEvaluation(merged), subject, body };
+  const attached = await attachNameCalls(config, siteDir, today, { file: target, content: serialiseEvaluation(merged), subject, body });
+  const input = attached.input;
   const message: JudgedMessage = {
     name: names,
     cid,
@@ -247,6 +245,7 @@ async function judgeGroup(config: Config, group: Group, secrets: string[], now: 
     turns: judged.turns,
     dryRun: config.dryRun,
     nameLines,
+    nameCalls: attached.lines,
   };
   const result: Result = { kind: "done", group, message, levelBefore: old.trustlessity.level, levelAfter: merged.trustlessity.level };
   if (decision.action === "apply") {
@@ -264,7 +263,7 @@ async function judgeGroup(config: Config, group: Group, secrets: string[], now: 
     result.branch = branch;
     if (!config.dryRun) {
       const reasons = decision.reasons.map((r) => `- ${r}`).join("\n");
-      const prBody = `${body}\n\nThe Attila watch holds this judgement for review:\n\n${reasons}\n\nWhat changed, as the judge sees it: ${verdict.changes}`;
+      const prBody = `${input.body}\n\nThe Attila watch holds this judgement for review:\n\n${reasons}\n\nWhat changed, as the judge sees it: ${verdict.changes}`;
       const pr = await openPullRequest(config, branch, subject, withoutSecrets(prBody, secrets));
       message.compareUrl = pr ?? `https://github.com/${config.githubRepo}/compare/main...${branch}?expand=1`;
     }
@@ -289,6 +288,48 @@ function restrictTo(evaluations: LoadedEvaluation[], only: string[] | undefined)
   return evaluations
     .map((item) => ({ ...item, evaluation: { ...item.evaluation, names: (item.evaluation.names ?? []).filter((n) => only.includes(n)) } }))
     .filter((item) => item.evaluation.names.length > 0);
+}
+
+/**
+ * What a run reaches beyond its own files and its git remote: the chain and the source services, the judge, the pull request, the
+ * publication and Telegram. A run passes none and uses the real ones; the end-to-end test passes stand-ins for the parts it cannot run.
+ */
+export interface RunParts {
+  facts?: ContractEnv["facts"];
+  call?: ContractEnv["call"];
+  judge?: ContractEnv["judge"];
+  openPullRequest?: typeof openPullRequest;
+  publish?: typeof publish;
+  telegram?: Telegram;
+}
+
+/** The contracts of the data clone's `watch/contracts.json`: the network, the judge and git as the run has them. */
+function contractEnv(config: Config, state: State, secrets: string[], parts: RunParts = {}): ContractEnv {
+  const pull = parts.openPullRequest ?? openPullRequest;
+  return {
+    config,
+    state,
+    secrets,
+    facts: parts.facts ?? ((id, dir) => contractFacts(id, networkFactsDeps(contractIdOf(id).chain, { cacheDir: path.join(config.stateDir, "solc"), etherscanKey: config.etherscanApiKey, log }), dir)),
+    call: parts.call ?? rpcCaller(DEFAULT_NODES, fetchPost()),
+    judge: parts.judge ?? ((job, prompt) => runJudge(config, { dir: job.dir, input: job.input }, prompt, readContractSchema(config.appDir))),
+    async land(input) {
+      try {
+        let sha = await commitEvaluation(config, input);
+        if (!config.dryRun) sha = await pushMain(config);
+        return `https://github.com/${config.githubRepo}/commit/${sha}`;
+      } catch (e) {
+        if (!config.dryRun) await resetToOrigin(config).catch(() => {});
+        throw e;
+      }
+    },
+    async hold(branch, input, prBody) {
+      await pushBranch(config, branch, input, !config.dryRun);
+      if (config.dryRun) return undefined;
+      return (await pull(config, branch, input.subject, prBody)) ?? `https://github.com/${config.githubRepo}/compare/main...${branch}?expand=1`;
+    },
+    judgesLeft: { count: config.maxSitesPerRun },
+  };
 }
 
 function summaryName(name: string, before: number, after: number): string {
@@ -325,17 +366,18 @@ function lock(stateDir: string): (() => void) | null {
   return null;
 }
 
-async function execute(config: Config, state: State, say: (message: string) => Promise<boolean>, secrets: string[]): Promise<void> {
+async function execute(config: Config, state: State, say: (message: string) => Promise<boolean>, secrets: string[], parts: RunParts): Promise<void> {
   const persist = () => {
     if (!config.dryRun) saveState(config.stateDir, state);
   };
   await pruneJobs(config);
   await syncClone(config);
 
+  const publication = parts.publish ?? publish;
   if (state.pendingPublish && !config.dryRun) {
     try {
       const sha7 = (await headSha(config)).slice(0, 7);
-      const published = await publish(config, [], sha7, new Date().toISOString().slice(0, 10));
+      const published = await publication(config, [], sha7, new Date().toISOString().slice(0, 10));
       state.pendingPublish = false;
       log(`published the earlier judgements: ${published.cid}`);
       persist();
@@ -344,6 +386,8 @@ async function execute(config: Config, state: State, say: (message: string) => P
     }
   }
 
+  const intake = loadIntake(config.repoDir);
+  for (const issue of intake.issues) log(`watch/contracts.json: ${issue}`);
   const loaded = loadProvider(path.join(config.repoDir, "provider"));
   if (loaded.issues.length > 0) throw new Error(`the provider does not pass check: ${loaded.issues.slice(0, 3).map(formatIssue).join("; ")}`);
   const states = await checkNames(restrictTo(loaded.evaluations, config.only), gatewayResolver(config.resolver, fetch, undefined, config.dnslinkResolver));
@@ -401,12 +445,27 @@ async function execute(config: Config, state: State, say: (message: string) => P
     }
   }
 
+  let appliedContracts: AppliedContract[] = [];
+  if (intake.issues.length > 0) {
+    const now = new Date();
+    const message = `watch/contracts.json is not valid, so no contract is judged: ${clip(intake.issues.slice(0, 3).join("; "), 250)}`;
+    if (runErrorDue(state, now) && (await say(formatRunError(message)))) {
+      state.lastRunError = { at: now.toISOString(), message };
+      persist();
+    }
+  } else if (unavailable === undefined) {
+    const listed = config.only === undefined ? intake.entries : intake.entries.filter((e) => config.only?.includes(e.slug) || config.only?.includes(e.id));
+    const ran = await runContracts(contractEnv(config, state, secrets, parts), listed, { say, persist });
+    appliedContracts = ran.applied;
+    unavailable = ran.unavailable;
+  }
+
   let publishedCid: string | undefined;
-  if (applied.length > 0 && !config.dryRun) {
+  if ((applied.length > 0 || appliedContracts.length > 0) && !config.dryRun) {
     try {
       const sha7 = (await headSha(config)).slice(0, 7);
-      const list = applied.flatMap((r) => [summaryName(r.group.names.join(", "), r.levelBefore, r.levelAfter)]);
-      const published = await publish(config, list, sha7, startedAt.toISOString().slice(0, 10));
+      const list = [...applied.map((r) => summaryName(r.group.names.join(", "), r.levelBefore, r.levelAfter)), ...appliedContracts.map((c) => c.summary)];
+      const published = await publication(config, list, sha7, startedAt.toISOString().slice(0, 10));
       publishedCid = published.cid;
       state.pendingPublish = false;
     } catch (e) {
@@ -420,6 +479,10 @@ async function execute(config: Config, state: State, say: (message: string) => P
     if (publishedCid !== undefined) r.message.publishedCid = publishedCid;
     await say(formatJudged(r.message));
   }
+  for (const c of appliedContracts) {
+    if (publishedCid !== undefined) c.message.publishedCid = publishedCid;
+    await say(formatContractJudged(c.message));
+  }
   if (unavailable !== undefined) {
     log(`stopped: ${unavailable}; the builds still waiting keep their tries and are judged on a later run`);
     const now = new Date();
@@ -431,13 +494,12 @@ async function execute(config: Config, state: State, say: (message: string) => P
   if (config.dryRun) await resetToOrigin(config).catch(() => {});
 }
 
-export async function main(env: Record<string, string | undefined> = process.env): Promise<number> {
+export async function main(env: Record<string, string | undefined> = process.env, parts: RunParts = {}): Promise<number> {
   const config = loadConfig(env);
   const secrets = secretsOf(config);
   const sender =
-    config.telegramBotToken !== undefined && config.telegramChatId !== undefined
-      ? telegramSender(config.telegramBotToken, config.telegramChatId, log)
-      : null;
+    parts.telegram ??
+    (config.telegramBotToken !== undefined && config.telegramChatId !== undefined ? telegramSender(config.telegramBotToken, config.telegramChatId, log) : null);
   const say = async (message: string): Promise<boolean> => {
     if (!sender) {
       log("telegram is not configured: a message was not sent");
@@ -453,7 +515,7 @@ export async function main(env: Record<string, string | undefined> = process.env
   const state = loadState(config.stateDir);
   try {
     log(`run starts${config.dryRun ? " (dry run)" : ""}`);
-    await execute(config, state, say, secrets);
+    await execute(config, state, say, secrets, parts);
     log("run finished");
     return 0;
   } catch (e) {

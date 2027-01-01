@@ -24,6 +24,8 @@ function toEntry(id: string, e: SourceEvaluation): Evaluation {
     ...(e.operations !== undefined && { operations: e.operations }),
     ...(e.connections !== undefined && { connections: e.connections }),
     ...(e.evidence !== undefined && { evidence: e.evidence }),
+    ...(e.functions !== undefined && { functions: e.functions }),
+    ...(e.nameCalls !== undefined && { nameCalls: e.nameCalls }),
     ...(e.names !== undefined && { names: e.names }),
     ...(e.warnings !== undefined && { warnings: e.warnings }),
     ...(e.security !== undefined && { security: e.security }),
@@ -31,12 +33,26 @@ function toEntry(id: string, e: SourceEvaluation): Evaluation {
   };
 }
 
-/** The whole site as relative POSIX path -> text. Pure and deterministic. */
-export function renderSite(provider: ProviderDescriptor, evaluations: LoadedEvaluation[], marks?: MarksFile): Map<string, string> {
+/** Orivon reads at most this many bytes of a score file and takes a longer one as no answer. */
+export const MAX_BUCKET_BYTES = 1024 * 1024;
+/** A bucket past half of that is a warning: one more evaluation of a few KB can push it over. */
+export const WARN_BUCKET_BYTES = MAX_BUCKET_BYTES / 2;
+
+/**
+ * The whole site as relative POSIX path -> text. Deterministic. A bucket over `MAX_BUCKET_BYTES` is refused, and one over
+ * `WARN_BUCKET_BYTES` is passed to `warn`.
+ */
+export function renderSite(
+  provider: ProviderDescriptor,
+  evaluations: LoadedEvaluation[],
+  marks?: MarksFile,
+  warn?: (text: string) => void,
+): Map<string, string> {
   const files = new Map<string, string>();
   const descriptor: ProviderDescriptor = { standard: provider.standard, name: provider.name, bucketHexChars: provider.bucketHexChars };
   if (provider.about !== undefined) descriptor.about = provider.about;
   files.set("score/provider.json", json(descriptor));
+  const tooBig: Issue[] = [];
 
   for (const subject of SUBJECTS) {
     const buckets = new Map<string, Evaluation[]>();
@@ -51,9 +67,22 @@ export function renderSite(provider: ProviderDescriptor, evaluations: LoadedEval
     }
     for (const [bucket, entries] of buckets) {
       entries.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-      files.set(`score/${subject}/${bucket}.json`, json({ standard: STANDARD, subject, bucket, entries }));
+      const file = `score/${subject}/${bucket}.json`;
+      const text = json({ standard: STANDARD, subject, bucket, entries });
+      const bytes = Buffer.byteLength(text, "utf8");
+      if (bytes > MAX_BUCKET_BYTES) {
+        tooBig.push({
+          file,
+          path: "(bucket)",
+          message: `is ${bytes} bytes with ${entries.length} entries, over the ${MAX_BUCKET_BYTES} Orivon reads of a score file: it would take the whole bucket as no answer. Shorten or remove evaluations that file under it`,
+        });
+      } else if (bytes > WARN_BUCKET_BYTES) {
+        warn?.(`warning: ${file} is ${bytes} bytes with ${entries.length} entries, over half of the ${MAX_BUCKET_BYTES} Orivon reads of a score file`);
+      }
+      files.set(file, text);
     }
   }
+  if (tooBig.length > 0) throw new ValidationFailure(tooBig);
   if (marks !== undefined) files.set("score/marks.json", json(marks));
   files.set("index.html", renderIndex(provider, evaluations, marks));
   files.set("score/index.html", renderScoreIndex(provider));
@@ -61,10 +90,10 @@ export function renderSite(provider: ProviderDescriptor, evaluations: LoadedEval
 }
 
 /** Loads and validates a provider directory; throws a UserError listing every problem. */
-export function compileProvider(dir: string): Map<string, string> {
+export function compileProvider(dir: string, warn?: (text: string) => void): Map<string, string> {
   const loaded = loadProvider(dir);
   if (loaded.issues.length > 0 || !loaded.provider) throw new ValidationFailure(loaded.issues);
-  return renderSite(loaded.provider, loaded.evaluations, loaded.marks);
+  return renderSite(loaded.provider, loaded.evaluations, loaded.marks, warn);
 }
 
 export class ValidationFailure extends UserError {

@@ -1,0 +1,59 @@
+{
+  "integrations": [
+    {
+      "id": "example-names",
+      "type": "name-resolution",
+      "contracts": [
+        {
+          "namespace": ".example",
+          "functions": [
+            {
+              "args": [{ "as": "label-bytes32", "role": "name" }, { "role": "key" }, { "as": "text", "role": "value" }],
+              "now": { "returns": "text", "args": ["name", "key"], "signature": "recordOf(bytes32,string)" },
+              "shape": "set-record",
+              "signature": "setRecord(bytes32,string,string)"
+            },
+            {
+              "signature": "clearPrimary()",
+              "shape": "clear-primary",
+              "args": [],
+              "now": { "signature": "primary(address)", "args": ["signer"], "returns": "label-bytes32" }
+            },
+            {
+              "signature": "give(bytes32,address)",
+              "shape": "give-name",
+              "args": [{ "role": "name", "as": "dns-name" }, { "role": "account" }],
+              "now": { "signature": "holder(bytes32)", "args": ["name"], "returns": "address" }
+            }
+          ],
+          "implementation": { "codeHash": "0x2222222222222222222222222222222222222222222222222222222222222222", "address": "0x2222222222222222222222222222222222222222" },
+          "codeHash": "0x1111111111111111111111111111111111111111111111111111111111111111",
+          "address": "0x1111111111111111111111111111111111111111",
+          "chainId": 1
+        },
+        {
+          "chainId": 1,
+          "address": "0x3333333333333333333333333333333333333333",
+          "codeHash": "0x3333333333333333333333333333333333333333333333333333333333333333",
+          "namespace": ".example",
+          "functions": [
+            { "signature": "wrap(bytes32)", "shape": "wrap", "args": [{ "role": "name", "as": "label-bytes32" }] },
+            {
+              "signature": "unwrap(uint256)",
+              "shape": "unwrap",
+              "args": [{ "role": "token" }],
+              "nameOf": { "signature": "idToName(uint256)", "args": ["token"], "returns": "name-string" }
+            }
+          ]
+        },
+        {
+          "chainId": 10,
+          "address": "0x4444444444444444444444444444444444444444",
+          "codeHash": "0x4444444444444444444444444444444444444444444444444444444444444444",
+          "namespace": ".ex-ample1",
+          "functions": [{ "signature": "claim(bytes32)", "shape": "claim-name", "args": [{ "role": "name", "as": "label-bytes32" }] }]
+        }
+      ]
+    }
+  ]
+}

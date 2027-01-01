@@ -6,6 +6,9 @@ judges, the watch opens that build in a sandboxed browser, has a model read its 
 in [provider/README.md](../provider/README.md), and either commits the new judgement or holds it
 for the owner. Then it publishes Attila again and sends the owner a Telegram message for each site.
 
+It also judges the contracts the owner lists in `watch/contracts.json` (see Contracts below), with
+no part of their evaluations written by a person.
+
 It runs on a Linux server under a systemd timer. `deploy/` holds the installer, the units and the
 sign-in helper (see Install below).
 
@@ -33,9 +36,10 @@ sign-in helper (see Install below).
    8. Runs `check` and decides (`merge.ts`). A name added that reads as a word Orivon draws itself (the rule a mark's label is
       held to, `src/reserved-words.ts`) holds the judgement for the owner, like the signs below.
    9. Commits to `main`, or commits to a branch for the owner to review.
-4. Checks the copies of Orivon's mark and label readers against `ORIVON_REPO`, builds Attila, adds it to IPFS and moves its IPNS name, once for the whole run.
-5. Sends one Telegram message per judged site, and one per failure (the first time a build fails,
-   and again when the watch gives up on it).
+4. Judges the listed contracts, after the sites (see Contracts below).
+5. Checks the copies of Orivon's mark and label readers and of its canonical JSON against `ORIVON_REPO`, builds Attila, adds it to IPFS and moves its IPNS name, once for the whole run.
+6. Sends one Telegram message per judged site or contract, and one per failure (the first time a build
+   or contract fails, and again when the watch gives up on it).
 
 A judgement that passes goes to `main` with one commit per site. A judgement that rises in level,
 gains the privacy mark, comes with a suspected injection, adds a declared name that reads as a reserved word, or sits at Level 3 or 4 while the build
@@ -49,6 +53,65 @@ the run stops at once, the build keeps all its tries, and one message a day says
 still waiting are judged on the first run after the judge works again; nothing is given up because
 a limit was hit. Only a failure that belongs to the build (it would not fetch, render or validate)
 uses one of its `MAX_ATTEMPTS`.
+
+## Contracts
+
+`watch/contracts.json` lists the contracts the watch keeps judged, as the clone of `main` holds it:
+
+```json
+[{ "id": "caip10:eip155:1:0x6b175474e89094c44da98b954eedeac495271d0f", "slug": "dai", "own": true }]
+```
+
+`id` is `caip10:eip155:<chain id>:0x<40 lowercase hex>`, `slug` names the evaluation file
+(`provider/scores/operation/<slug>.json`), and `own` marks a contract of Orivon's publisher, whose
+summary then ends "Judged here by its publisher". It ships as `[]`, and only the owner adds an entry:
+nothing the watch reads from the chain or from a source service can put a contract on the list. A list
+with any problem is refused whole: no contract is judged, the owner gets one message a day, and the sites
+are judged as usual.
+
+For each listed contract, how the watch reads and judges it is `provider/README.md`, section How Attila
+judges a contract. The run:
+
+1. Reads the contract's facts (`web3-score contract-facts` does the same): what runs at the address at one
+   block, the identifier it is filed under, and whether its source, recompiled here, is the code on chain.
+2. Leaves a contract it could not read (`chain-unsupported`, `rpc-unread`, `rpc-disagree`, `source-unread`)
+   for the next run, with no verdict, one log line and no message. An address with no code is a log line.
+3. Skips a contract whose identifier, code hash and verification are what its last verdict was made for. A
+   proxy's upgrade, other changed code, or a source that was missing and now verifies is judged again.
+4. Files a contract whose source is not verified, or whose code runs an address it reads at run time, at
+   Level 1 with no function and no judge run. Otherwise a job folder holds `rules.md` (the README), `facts.json`,
+   `source/` and, for a proxy whose own source verified, `proxy-source/`; the judge reads that alone, with the
+   same sandbox and limits as for a site, and answers in `judge/contract-schema.json`.
+   An answer that fails validation gets one repair round: the same job again, with `issues.md` (the validator's
+   problems) and `previous-answer.json` beside it, and the answer to `judge/contract-repair.md`; a second failure
+   fails the contract's try as before. The cost and turns of both runs are counted, and the message says
+   "repaired once".
+5. For a verdict that names `proofs` (a power that nobody holds, for any kind of contract), makes the reads each one
+   lists on the contract itself, on two nodes at the block of the facts, at every run. A proof holds when every read
+   gives what the judge said (an exact result, or a result whose masked bits are the ones it gave). Each proof is
+   its own: the verdict's `levelIfHeld` is the level when one fails (or the nodes disagree), and the summary says which
+   powers are held by nobody and at which block. An `upgrade` proof that holds judges an ERC-1967 proxy as its code and
+   files it under its address; when it does not, the proxy is capped at 2 and filed under its code. A different
+   answer than the last run's judges the contract again; a node that cannot be asked leaves the filing as it is.
+   Before the judge runs, the watch reads each of the contract's views that takes no argument, or one `uint256`
+   (called with `0`), at the block of the facts, at most 32, and puts the results in `facts.json` as `stateAtBlock`:
+   chain data the watch read, not source. `views` lists every view of the contract's ABI, whatever its kind.
+6. Walks what the verdict says the contract relies on (`reliesOn`, addresses from the facts): each goes through
+   these same steps, two steps down at most and at most eight contracts under one listed contract, a cycle
+   skipped, each contract filed once whoever relies on it, under a file name made from its name and the first
+   digits of its address. The listed contract takes the lowest level of its own and theirs, and its summary names
+   the one that set it. One that could not be read leaves the listed contract unfiled this run (the judge is not
+   asked for it again until all of what it relies on can be read); one with no code caps nothing.
+7. Validates the answer against the facts, merges it into the evaluation (the caps of the README are the
+   watch's, whatever the judge said: a suspected injection leaves Level 1 with no `functions`) and puts it
+   to the gate.
+
+The gate (`contract-gate.ts`): the first verdict on a contract is never landed by the watch. It goes to a
+branch `attila-watch/<slug>-<code hash>` and a pull request, and the message says the owner must look. A
+later verdict lands on `main` like a site's only when no call reads at a lower risk than it did (a call
+newly explained, a flag that goes, a level that rises past 2 or 3); otherwise it is a pull request that
+names each call with its risk before and after. A contract that was filed and is judged again keeps its
+file, with the old content as the verdict to compare with.
 
 ## Security model
 
@@ -115,22 +178,23 @@ All settings are environment variables, read in `config.ts`.
 | `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL` | `Attila watch`, `attila-watch@orivonstack.com` | Commit identity |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | unset | Without them messages are only logged as unsent |
 | `CLAUDE_CODE_OAUTH_TOKEN` | unset | Passed to the judge's sandbox, where it is masked |
+| `ETHERSCAN_API_KEY` | unset | Etherscan's API key (v2), for the source of a contract Sourcify holds none of; without it a contract's source comes from Sourcify alone, and one it lacks is unverified (`etherscan-no-key`). Masked in every log line and message |
 | `RESOLVER` | `https://{name}.limo/` | How an ENS name's build is read; any other value is asked for every form of name |
 | `DNSLINK_RESOLVER` | `https://cloudflare-dns.com/dns-query` | The DNS-over-HTTPS endpoint that reads the DNSLink record of a DNS host or `ipns://<host>` name |
 | `MODEL` | `claude-sonnet-5-5` | The judge's model |
 | `MAX_TURNS`, `JUDGE_TIMEOUT_S` | `80`, `1500` | Limits on one judgement |
 | `FETCH_TIMEOUT_S`, `PREVIOUS_FETCH_TIMEOUT_S`, `STAT_TIMEOUT_S`, `PROBE_TIMEOUT_S` | `900`, `180`, `120`, `120` | Limits on the other steps |
 | `SITE_MAX_BYTES` | `1073741824` | Largest build accepted (1 GiB) |
-| `MAX_SITES_PER_RUN` | `4` | Jobs per run |
+| `MAX_SITES_PER_RUN` | `4` | Sites judged per run, and, counted apart, contracts a model reads per run (a contract with nothing to read is not counted) |
 | `MAX_ATTEMPTS` | `3` | Tries before a failing build is left alone |
 | `KEEP_JOBS` | `5` | Job folders kept |
-| `ORIVON_REPO` | unset | The root of an Orivon checkout, kept current. Publishing compares the files Attila copies from Orivon's `src/trust/` and `src/protocols/resolution/` with it and refuses to run without it or when one differs (see the README's Development section) |
+| `ORIVON_REPO` | unset | The root of an Orivon checkout, kept current. Publishing compares the files Attila copies from Orivon's `src/trust/`, `src/protocols/resolution/` and `src/standards/` with it and refuses to run without it or when one differs (see the README's Development section) |
 | `PUBLISH_DIR` | `/home/ubuntu/orivon-apps/web3-score-attila` | Where the built Attila is mirrored before `ipfs add` |
 | `CID_FILE` | `<PUBLISH_DIR>.cid` | The CID of the last publication; the previous one is kept as `.bak-<date>` |
 | `IPNS_KEY` | `web3-score` | The key that is moved to the new CID |
 | `SUMMARY_FILE` | `/home/ubuntu/orivon-apps/SUMMARY.md` | The notes file: the CID is replaced in the Attila section and a log line is added |
 | `ATTILA_WATCH_DRY_RUN` | unset | `1`: judge and send messages, but push nothing and publish nothing |
-| `ATTILA_WATCH_ONLY` | unset | Comma-separated names; watch only these |
+| `ATTILA_WATCH_ONLY` | unset | Comma-separated names, contract slugs or contract ids; watch only these |
 
 The job folder of a site (`JOBS_DIR`) must be writable by the orchestrator and by the judge user's
 group, and its files are created group-writable. The orchestrator's account needs `sudo -n` rights
@@ -151,7 +215,8 @@ with their dependencies, installs Chromium's headless shell and the systemd serv
 (`ENABLE_TIMER=0` installs the timer without starting it). Running it again updates the code.
 
 Then fill in `secrets.env` (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `GITHUB_TOKEN`, and `ORIVON_REPO`: the path of a
-clone of Orivon's repository that is kept current, without which publishing Attila refuses to run) and sign in
+clone of Orivon's repository that is kept current, without which publishing Attila refuses to run; and optionally
+`ETHERSCAN_API_KEY`, for contracts Sourcify holds no source of) and sign in
 to Claude, in a terminal on the server:
 
 ```
@@ -174,6 +239,21 @@ service's environment:
 ATTILA_WATCH_DRY_RUN=1 ATTILA_WATCH_ONLY=reality.eth node watch/run.ts
 ```
 
+To see what the watch would make of one contract and what it relies on, with the real facts and the real judge command
+and nothing filed, run (on a machine signed in to Claude, with no judge user needed; the judge then runs without the sandbox):
+
+```
+node watch/contract-dry-run.ts caip10:eip155:1:0x6b175474e89094c44da98b954eedeac495271d0f --out /tmp/dry
+```
+
+It writes the facts and the job folders with the judge's answers as they came (`judge-raw.json`) below `--out`, which
+may not be inside `provider/`; for each contract it judged, `<slug>/evaluation.json`, `pr.md` or `commit.md` and the
+owner's message (`telegram.html`); and `summary.json`, with each contract's level, `levelIfHeld`, the reason, its proofs (held or not, with the reads) and the root's
+final level. `--rpc <url> --rpc <url>`, `--sourcify <url>` and `--etherscan <url>` point the facts at other nodes and
+source services than the watch's own, such as a local chain and the stand-in the end-to-end test uses; `--sourcify` given
+twice is tried in order, the second for a contract the first holds no source of (a stand-in for the contract under
+test, then the real service for what it relies on). `--judges <n>` is how many contracts the judge may read (default 9).
+
 A dry run does everything except push, publish and save state, and puts "dry run" in its messages.
 The exit code is 0 when the run completed, even if some sites failed, and 1 when it crashed.
 
@@ -183,11 +263,18 @@ The exit code is 0 when the run completed, even if some sites failed, and 1 when
   attempts and the last error. A held build waits for the owner; a failed or rejected one is
   retried until it has used its attempts; a name whose build changes again starts over. A crash of
   the whole run is announced at most once a day.
+- `state.json` also holds, per listed contract, what its last verdict was made for (identifier, code hash,
+  whether the source verified, or the reason it did not), `applied`, `held` or `failed`, and the attempts; and for a
+  verdict that was filed, its file name, name and level, the contracts it relies on with the levels they had, and the
+  proofs, each with whether it held.
+- `STATE_DIR/contracts/<slug>/`: the last facts of a listed contract and the source files they name.
 - `STATE_DIR/builds/<cid>.json`: the file list and origins of every judged build, so the next build
   can be compared with it when the old one can no longer be fetched.
 - `JOBS_DIR/<date>-<name>/`: `input/` (what the judge read: `site/`, `previous/`, `facts.md`,
-  `probe.json`, `screenshot.png`, `rules.md`, `previous-evaluation.json`), `output/`, the two
-  `srt-*.json` settings and `judge-raw.json`, the judge's answer as it came, written before it is validated.
+  `probe.json`, `screenshot.png`, `rules.md`, `previous-evaluation.json`; for a contract `facts.json`,
+  `source/`, `proxy-source/`, `rules.md`), `output/`, the two
+  `srt-*.json` settings and `judge-raw.json`, the judge's answer as it came, written before it is validated (`judge-raw-repair.json` for
+  the repair round, with `issues.md` and `previous-answer.json` in `input/`).
 - The log is on stdout, one timestamped line per event; systemd keeps it (`journalctl -u
   attila-watch`). Secrets and site text longer than 200 characters are not logged.
 
@@ -196,6 +283,16 @@ The exit code is 0 when the run completed, even if some sites failed, and 1 when
 ```
 node --test          # the pure modules; nothing here loads Playwright or the network
 npx tsc --noEmit -p watch
+```
+
+One test runs the contract judging whole, and is opt-in: it starts a local chain with the store's real build, a local stand-in
+for Sourcify and Etherscan and a local bare git repository, and runs the watch's own `main` against them, with fakes for the judge,
+the pull request, Telegram and the publication. It needs `anvil` (Foundry) and, once, solc 0.8.25 from solc-bin (kept in
+`~/.cache/attila-e2e-solc`, or `ATTILA_E2E_SOLC_CACHE`), because the store pins that release and the tool bundles another. Without
+`ATTILA_E2E=1`, or without `anvil`, it skips with one line saying why.
+
+```
+ATTILA_E2E=1 node --test watch/test/contract-e2e.test.ts
 ```
 
 `watch/package.json` lists the runtime dependencies (Playwright, sandbox-runtime, Claude Code).

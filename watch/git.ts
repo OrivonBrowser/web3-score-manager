@@ -70,19 +70,26 @@ export interface CommitInput {
   content: string;
   subject: string;
   body: string;
+  /** Other files the same commit carries, such as the operation evaluations a name system's confirmed declarations are listed in. */
+  extra?: { file: string; content: string }[];
 }
 
-/** Writes the evaluation, runs `check` on the clone, and commits it. A judgement that fails `check` is undone. */
+/** Writes the evaluation and its extra files, runs `check` on the clone, and commits them. A judgement that fails `check` is undone. */
 export async function commitEvaluation(config: Config, input: CommitInput): Promise<string> {
-  writeFileSync(input.file, input.content);
+  const files = [{ file: input.file, content: input.content }, ...(input.extra ?? [])];
+  const relative = files.map((one) => path.relative(config.repoDir, one.file));
+  for (const one of files) {
+    mkdirSync(path.dirname(one.file), { recursive: true });
+    writeFileSync(one.file, one.content);
+  }
   const check = await run(config.nodeBin, cliArgs(config, "check"), { cwd: config.repoDir, timeoutMs: 120_000 });
   if (failed(check)) {
     // A new file is not tracked, so there is nothing to check out: it is removed instead.
-    await git(config, ["checkout", "--", path.relative(config.repoDir, input.file)]).catch(() => rmSync(input.file, { force: true }));
+    for (const [at, one] of files.entries()) await git(config, ["checkout", "--", relative[at] as string]).catch(() => rmSync(one.file, { force: true }));
     const lines = (check.stderr || check.stdout).trim().split("\n").slice(0, 5).join("; ");
     throw new GitError(`the judgement does not pass check: ${lines.slice(0, 400)}`);
   }
-  await git(config, ["add", "--", path.relative(config.repoDir, input.file)]);
+  await git(config, ["add", "--", ...relative]);
   await git(config, ["commit", "-q", "-m", input.subject, "-m", input.body, "-m", "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"]);
   return headSha(config);
 }

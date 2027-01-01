@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { loadConfig, multiaddrOf } from "../config.ts";
-import { judgeCommand, judgeFailure, judgeFlags, renderPrompt } from "../judge.ts";
+import { loadConfig, multiaddrOf, secretsOf } from "../config.ts";
+import { directJudgeCommand, judgeCommand, judgeFailure, judgeFlags, renderPrompt, runJudge } from "../judge.ts";
+import { readContractSchema } from "../contract-judge.ts";
 import { parseProbe } from "../probe-result.ts";
 import { DENY_READ, probeCommand, writeSrtSettings } from "../sandbox.ts";
 import type { Job } from "../sandbox.ts";
@@ -9,6 +10,7 @@ import { summaryLine, updateSummary } from "../publish.ts";
 import { cliArgs } from "../git.ts";
 import { tempDir } from "../../test/support.ts";
 import { readFileSync } from "node:fs";
+import path from "node:path";
 
 const CID = "bafybeib77kqm53u6qpfczltq56iqbswwtgxqi435e4redd3cdgydkvtbui";
 
@@ -82,6 +84,15 @@ test("config reads the environment with the spec's defaults", () => {
   assert.equal(multiaddrOf("http://ipfs.internal:5002"), "/dns4/ipfs.internal/tcp/5002");
 });
 
+test("the Etherscan key is optional, and when held it is a secret every log line and message hides", () => {
+  assert.equal(loadConfig({}).etherscanApiKey, undefined);
+  assert.equal(loadConfig({ ETHERSCAN_API_KEY: "" }).etherscanApiKey, undefined);
+  const held = loadConfig({ ETHERSCAN_API_KEY: "KEY123", TELEGRAM_BOT_TOKEN: "BOT" });
+  assert.equal(held.etherscanApiKey, "KEY123");
+  assert.deepEqual(secretsOf(held), ["BOT", "KEY123"]);
+  assert.deepEqual(secretsOf(loadConfig({})), []);
+});
+
 test("the summary changes the CID inside the Attila section only and appends the log line", () => {
   const text = ["# Apps", "## Web3 Score provider: Orivon Attila", "- cid: OLD", "- OLD again", "## Other", "- OLD stays", "## Log", "- earlier"].join("\n");
   const line = summaryLine("2026-10-21", ["reality.eth (Level 3, unchanged)", "x.eth (Level 2, was 3)"], "abc1234", "NEW");
@@ -113,4 +124,35 @@ test("a judge that ran but failed on the site counts against the build", () => {
   assert.equal(judgeFailure({ is_error: false, result: "the usage limit of the site is 5" }, 0).unavailable, false);
   const long = judgeFailure({ is_error: true, subtype: "error_during_execution", result: "x".repeat(300) }, 1);
   assert.deepEqual(long, { error: "the judge gave no structured answer (error_during_execution)", unavailable: false });
+});
+
+test("the contract judge runs the same command with the contract's schema in place of the website's", () => {
+  const config = loadConfig({ APP_DIR: path.resolve(import.meta.dirname, "..", ".."), JUDGE_USER: "judge", SRT_BIN: "/bin/srt", CLAUDE_BIN: "/bin/claude" });
+  const schema = readContractSchema(config.appDir);
+  assert.ok(JSON.parse(schema).required.includes("unpinnable"));
+  assert.ok(!schema.includes("renders"), "the website's fields are not asked for");
+  const { args } = judgeCommand(config, { dir: "/jobs/j", input: "/jobs/j/input" }, schema);
+  assert.equal(args.at(-1), schema);
+  assert.deepEqual(args.slice(args.indexOf("timeout") + 3), judgeFlags("claude-sonnet-5-5", 80, schema));
+});
+
+test("runJudge asks the command builder for the schema it was given and reads the structured answer", async () => {
+  const config = loadConfig({});
+  let asked = "";
+  const build = (_config: unknown, _job: unknown, schemaMin: string) => {
+    asked = schemaMin;
+    return { command: "node", args: ["-e", 'process.stdout.write(JSON.stringify({ structured_output: { ok: 1 }, num_turns: 2, total_cost_usd: 0.5 }))'] };
+  };
+  const got = await runJudge(config, { dir: "/jobs/j", input: tempDir() }, "the prompt", '{"type":"object"}', build as never);
+  assert.equal(asked, '{"type":"object"}');
+  assert.deepEqual([got.ok, got.answer, got.turns, got.costUsd], [true, { ok: 1 }, 2, 0.5]);
+});
+
+test("a dry run's judge command has no sudo and no sandbox, and the same flags", () => {
+  const config = loadConfig({ CLAUDE_BIN: "/bin/claude" });
+  const { command, args } = directJudgeCommand(config, { dir: "/jobs/j", input: "/jobs/j/input" }, '{"a":1}');
+  assert.equal(command, "env");
+  assert.ok(args.includes("DISABLE_TELEMETRY=1") && args.some((a) => a.startsWith("HOME=")));
+  assert.ok(!args.includes("sudo") && !args.includes("--preserve-env=CLAUDE_CODE_OAUTH_TOKEN") && !args.some((a) => a.includes("srt")));
+  assert.deepEqual(args.slice(args.indexOf("timeout")), ["timeout", "1500", "/bin/claude", ...judgeFlags("claude-sonnet-5-5", 80, '{"a":1}')]);
 });

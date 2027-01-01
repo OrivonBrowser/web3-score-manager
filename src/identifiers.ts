@@ -1,7 +1,7 @@
 import { CID } from "multiformats/cid";
 import type { Subject } from "./types.ts";
 
-export type IdType = "sha256" | "cid" | "arw" | "btmh" | "btih" | "caip10" | "caip2" | "origin" | "integration";
+export type IdType = "sha256" | "cid" | "arw" | "btmh" | "btih" | "caip10" | "evmcode" | "caip2" | "origin" | "integration";
 
 /**
  * Orivon files an installed integration's connection rating under the `sha256:` bundle hash of what it pinned, and under `cid:`
@@ -9,12 +9,17 @@ export type IdType = "sha256" | "cid" | "arw" | "btmh" | "btih" | "caip10" | "ca
  */
 export const ID_TYPES: Record<Subject, readonly IdType[]> = {
   website: ["sha256", "cid", "arw", "btmh", "btih"],
-  operation: ["caip10"],
+  operation: ["caip10", "evmcode"],
   connection: ["sha256", "cid", "caip2", "origin"],
   integration: ["integration", "sha256"],
 };
 
 const CAIP10 = /^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}:[-.%a-zA-Z0-9]{1,128}$/;
+/** Orivon asks for an EVM contract as `caip10:eip155:<decimal chain id>:0x<40 lowercase hex>`, so that is the only form it is filed under. */
+const EVM_CHAIN_ID = /^[1-9][0-9]{0,15}$/;
+const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+/** The hash in an `evmcode:` id: keccak-256 of a contract's code shape, so 32 bytes. */
+const EVM_CODE_HASH = /^0x[0-9a-fA-F]{64}$/;
 const CAIP2 = /^[-a-z0-9]{3,8}:[-_a-zA-Z0-9]{1,32}$/;
 const SHA256 = /^[0-9a-fA-F]{64}$/;
 // arw, btmh and btih are written exactly as the standard's Identifiers table says, as Orivon looks them up:
@@ -75,9 +80,32 @@ export function canonicalise(raw: string, subject: Subject): Canonical {
         );
       }
       return { ok: true, type: "integration", id: raw };
-    case "caip10":
-      if (!CAIP10.test(value)) return fail("caip10 must look like eip155:1:0xab...");
-      return { ok: true, type: "caip10", id: raw };
+    case "caip10": {
+      if (!CAIP10.test(value)) return fail("caip10 must look like eip155:1:0x<40 hex>");
+      const [namespace, chain, account] = value.split(":") as [string, string, string];
+      if (namespace !== "eip155") return { ok: true, type: "caip10", id: raw };
+      if (!EVM_CHAIN_ID.test(chain) || !Number.isSafeInteger(Number(chain))) {
+        return fail("an eip155 chain is its decimal chain id without leading zeros, as in caip10:eip155:1:0x...");
+      }
+      if (!EVM_ADDRESS.test(account)) return fail("an eip155 account is 0x and 40 hex characters");
+      // A provider files each contract under one spelling, the lowercase one: the bucket is the hash of the whole identifier.
+      return { ok: true, type: "caip10", id: `caip10:eip155:${chain}:${account.toLowerCase()}` };
+    }
+    case "evmcode": {
+      // A contract Orivon recognises by its code: `evmcode:eip155:<chain>:0x<64 hex>`, then `:0x<40 hex>` for the implementation of a proxy.
+      const [namespace, chain, hash, implementation, ...rest] = value.split(":");
+      if (namespace !== "eip155" || chain === undefined || hash === undefined || rest.length > 0) {
+        return fail("evmcode must look like eip155:<chain id>:0x<64 hex>, then :0x<40 hex> when the contract holds an implementation");
+      }
+      if (!EVM_CHAIN_ID.test(chain) || !Number.isSafeInteger(Number(chain))) {
+        return fail("an eip155 chain is its decimal chain id without leading zeros, as in evmcode:eip155:1:0x...");
+      }
+      if (!EVM_CODE_HASH.test(hash)) return fail("an evmcode hash is 0x and 64 hex characters");
+      if (implementation !== undefined && !EVM_ADDRESS.test(implementation)) return fail("an evmcode implementation is 0x and 40 hex characters");
+      // Lowercase, as for a caip10 address: the bucket is the hash of the whole identifier.
+      const suffix = implementation === undefined ? "" : `:${implementation.toLowerCase()}`;
+      return { ok: true, type: "evmcode", id: `evmcode:eip155:${chain}:${hash.toLowerCase()}${suffix}` };
+    }
     case "caip2":
       if (!CAIP2.test(value)) return fail("caip2 must look like eip155:1");
       return { ok: true, type: "caip2", id: raw };

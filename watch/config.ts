@@ -25,6 +25,8 @@ export interface Config {
   telegramBotToken: string | undefined;
   telegramChatId: string | undefined;
   oauthToken: string | undefined;
+  /** Etherscan's API key, for the source of a contract Sourcify does not hold; without it the source comes from Sourcify alone. */
+  etherscanApiKey: string | undefined;
   resolver: string;
   dnslinkResolver: string;
   model: string;
@@ -113,6 +115,7 @@ export function loadConfig(env: Env = process.env): Config {
     telegramBotToken: optional(env, "TELEGRAM_BOT_TOKEN"),
     telegramChatId: optional(env, "TELEGRAM_CHAT_ID"),
     oauthToken: optional(env, "CLAUDE_CODE_OAUTH_TOKEN"),
+    etherscanApiKey: optional(env, "ETHERSCAN_API_KEY"),
     resolver: text(env, "RESOLVER", DEFAULT_RESOLVER),
     dnslinkResolver: text(env, "DNSLINK_RESOLVER", DEFAULT_DNSLINK_RESOLVER),
     model: text(env, "MODEL", "claude-sonnet-5-5"),
@@ -138,5 +141,5 @@ export function loadConfig(env: Env = process.env): Config {
 
 /** Values that must never appear in an answer, a log line or a message. */
 export function secretsOf(config: Config): string[] {
-  return [config.oauthToken, config.telegramBotToken, config.githubToken].filter((s): s is string => s !== undefined);
+  return [config.oauthToken, config.telegramBotToken, config.githubToken, config.etherscanApiKey].filter((s): s is string => s !== undefined);
 }

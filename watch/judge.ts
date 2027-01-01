@@ -64,6 +64,7 @@ export function renderPrompt(template: string, p: JudgeParams): string {
   return template.replaceAll("{{name}}", p.name).replaceAll("{{cid}}", p.cid).replaceAll("{{today}}", p.today);
 }
 
+/** The website judge's schema as one line of JSON, as `--json-schema` takes it. A contract's is `readContractSchema` (contract-judge.ts). */
 export function readSchema(appDir: string): string {
   const file = path.join(appDir, "watch", "judge", "schema.json");
   return JSON.stringify(JSON.parse(readFileSync(file, "utf8")));
@@ -97,6 +98,16 @@ export function judgeCommand(config: Config, job: JudgePaths, schemaMin: string)
     ...judgeFlags(config.model, config.maxTurns, schemaMin),
   ];
   return { command: "sudo", args };
+}
+
+/**
+ * The judge's command with no sudo and no sandbox, on the signed-in account of the machine it runs on: for a dry run by hand
+ * on a machine that has no judge user (contract-dry-run.ts). The flags are the same, so the answer is the one the sandboxed
+ * judge would give; what is missing is the isolation, so only a contract the person running it chose is read this way.
+ */
+export function directJudgeCommand(config: Config, _job: JudgePaths, schemaMin: string): { command: string; args: string[] } {
+  const home = process.env.HOME ?? "/";
+  return { command: "env", args: [`HOME=${home}`, ...JUDGE_ENV, "timeout", String(config.judgeTimeoutS), config.claudeBin, ...judgeFlags(config.model, config.maxTurns, schemaMin)] };
 }
 
 export interface JudgeRun {
@@ -140,9 +151,12 @@ export function judgeFailure(parsed: JudgeOutput, exitCode: number | null): { er
   return unavailable ? { error: `the judge is unavailable (${why})`, unavailable } : { error: `the judge gave no structured answer (${why})`, unavailable };
 }
 
-/** Runs the judge with the prompt on stdin and reads its structured answer from the JSON the CLI prints. */
-export async function runJudge(config: Config, job: JudgePaths, prompt: string): Promise<JudgeRun> {
-  const { command, args } = judgeCommand(config, job, readSchema(config.appDir));
+/**
+ * Runs the judge with the prompt on stdin and reads its structured answer from the JSON the CLI prints. The schema is the
+ * one the prompt asks the answer in (the website's or a contract's); `build` is the sandboxed command unless a dry run says otherwise.
+ */
+export async function runJudge(config: Config, job: JudgePaths, prompt: string, schemaMin: string, build: typeof judgeCommand = judgeCommand): Promise<JudgeRun> {
+  const { command, args } = build(config, job, schemaMin);
   const env: Record<string, string> = { PATH: process.env.PATH ?? "/usr/bin:/bin" };
   if (config.oauthToken !== undefined) env.CLAUDE_CODE_OAUTH_TOKEN = config.oauthToken;
   const result = await run(command, args, {

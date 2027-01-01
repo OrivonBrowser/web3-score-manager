@@ -1,0 +1,108 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["injectionSuspected", "unpinnable", "level", "summary", "concerns", "evidence", "reliesOn", "functions"],
+  "properties": {
+    "injectionSuspected": { "type": "boolean" },
+    "unpinnable": { "type": "boolean" },
+    "level": { "type": "integer", "minimum": 1, "maximum": 5 },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 340 },
+    "concerns": { "type": "string", "maxLength": 800 },
+    "evidence": {
+      "type": "array",
+      "maxItems": 8,
+      "items": { "type": "string", "minLength": 1, "maxLength": 2048 }
+    },
+    "reliesOn": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["address", "why"],
+        "properties": {
+          "address": { "type": "string", "pattern": "^0x[0-9a-f]{40}$" },
+          "why": { "type": "string", "minLength": 1, "maxLength": 200 }
+        }
+      }
+    },
+    "proofs": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["power", "reads", "why"],
+        "properties": {
+          "power": { "type": "string", "minLength": 1, "maxLength": 30, "pattern": "^[a-z][a-z0-9]*([ -][a-z0-9]+)*$" },
+          "reads": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["signature", "args", "expect"],
+              "properties": {
+                "signature": { "type": "string", "minLength": 3, "maxLength": 256 },
+                "args": { "type": "array", "maxItems": 16, "items": { "type": "string", "maxLength": 80 } },
+                "expect": {
+                  "anyOf": [
+                    { "type": "string", "minLength": 1, "maxLength": 2050 },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["mask", "equals"],
+                      "properties": {
+                        "mask": { "type": "string", "pattern": "^0x([0-9a-f]{2})+$", "maxLength": 2050 },
+                        "equals": { "type": "string", "pattern": "^0x([0-9a-f]{2})+$", "maxLength": 2050 }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "why": { "type": "string", "minLength": 1, "maxLength": 300 }
+        }
+      }
+    },
+    "levelIfHeld": { "type": "integer", "minimum": 1, "maximum": 5 },
+    "functions": {
+      "type": "array",
+      "maxItems": 256,
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["selector", "does", "movesValue", "grantsPower"],
+            "properties": {
+              "selector": { "type": "string", "pattern": "^0x[0-9a-f]{8}$" },
+              "does": { "type": "string", "minLength": 1, "maxLength": 100 },
+              "note": { "type": "string", "minLength": 1, "maxLength": 300 },
+              "movesValue": { "type": "boolean" },
+              "grantsPower": { "type": "boolean" },
+              "calls": { "type": "string", "minLength": 1, "maxLength": 32 },
+              "show": {
+                "type": "object",
+                "minProperties": 1,
+                "maxProperties": 16,
+                "additionalProperties": { "type": "string", "enum": ["dns-name"] }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["selector", "refused"],
+            "properties": {
+              "selector": { "type": "string", "pattern": "^0x[0-9a-f]{8}$" },
+              "refused": { "type": "string", "enum": ["forwards-authority", "reaches-other-contracts", "opaque-bytes", "other"] }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
