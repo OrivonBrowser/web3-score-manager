@@ -22,10 +22,17 @@ test("every rules.md section the prompt cites is a heading of the README", () =>
 });
 
 test("the rule the prompt quotes from rules.md is in the README", () => {
-  const quoted = prompt.match(/Rules\.md: "([^"]+)"/)?.[1];
+  const quoted = prompt.match(/rules\.md: "([^"]+)"/)?.[1];
   assert.ok(quoted, "the prompt quotes no rule");
   const words = quoted.replace(/\.$/, "");
   assert.ok(flat(readme).includes(words), `the README does not say: ${words}`);
+});
+
+test("the rule on optional parts that the prompt names is in the README section it names", () => {
+  const named = prompt.match(/unless the rule "([^"]+)" leaves it out: rules\.md section (.+?)\./);
+  assert.ok(named, "the prompt does not send the judge to the rule on optional parts");
+  const section = readme.split(`\n## ${named[2]}\n`)[1]?.split(/^## /m)[0];
+  assert.ok(section?.includes(`- **${named[1]}.**`), `the README has no rule "${named[1]}" in section ${named[2]}`);
 });
 
 // A judge that is told only the range of a level has to guess what each level means.

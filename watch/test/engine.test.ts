@@ -76,7 +76,11 @@ function world(items: Record<string, Record<string, unknown>>): World {
     REPO_DIR: path.join(dir, "data"), STATE_DIR: path.join(dir, "state"), JOBS_DIR: path.join(dir, "jobs"), VIEW_DIR: viewDir, REQUESTS_DIR: requestsDir,
     ACCOUNTS_DIR: path.join(dir, "accounts"), GIT_REMOTE: remote, GITHUB_REPO: "example/example", CID_FILE: path.join(dir, "attila.cid"), CRASH_PAUSE_S: "0", SWEEP_EVERY_MIN: "0",
   };
-  w.ask = (r) => void dropRequest(requestsDir, r);
+  w.ask = (r) => {
+    dropRequest(requestsDir, r);
+    // Requests are taken by the millisecond they were left in, and two of one millisecond have no order.
+    for (const left = Date.now(); Date.now() === left; );
+  };
   w.parts = {
     judge: async () => {
       throw new Error("no model in this test");
