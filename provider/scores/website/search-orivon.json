@@ -1,0 +1,73 @@
+{
+  "subject": "website",
+  "ids": [
+    "cid:bafybeibzzet4gysfdxqavyyhurezoofhf6sssilta7ff2n57jwoxbzy6ju"
+  ],
+  "names": [
+    "search.orivon.eth"
+  ],
+  "name": "Orivon Search",
+  "version": "0.0.1",
+  "evaluated": "2027-01-02",
+  "trustlessity": {
+    "level": 3,
+    "privacy": false
+  },
+  "summary": "Orivon Search runs on the device over an index of Web3 sites that it reads from IPFS, and it loads no external code. Its port is built from the public OrivonBrowser/orivon-ports repository (AGPL-3.0). It stays at 3, not 4: it can send search statistics to search-api.orivonstack.com, a server nothing checks, and it offers public IPFS gateways. Both are Level 1 connections.",
+  "operations": [
+    {
+      "name": "Search the index on the device",
+      "trustlessity": {
+        "level": 4
+      },
+      "note": "The query runs locally over an index kept in the browser's database. The index files are read through the browser's IPFS node and checked against their addresses."
+    },
+    {
+      "name": "Read the index through public IPFS gateways",
+      "trustlessity": {
+        "level": 3
+      },
+      "note": "Starts only when the user presses 'Search through public gateways'. Every file is checked against its address, but a gateway can leave files out and sees the IP address and which files are read."
+    },
+    {
+      "name": "Send search statistics to the Orivon search service",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Events about searches are posted to the host named in stats/endpoint.json. What the server does with them cannot be checked. The host is declared in the manifest's net capability."
+    },
+    {
+      "name": "Read-ahead of the seed and light index files",
+      "trustlessity": {
+        "level": 4
+      },
+      "note": "first-visit.js fetches only the site's own files."
+    }
+  ],
+  "connections": [
+    {
+      "name": "search-api.orivonstack.com",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Centralized HTTPS service that receives search statistics. It is declared in the manifest, so it is reached only after the grant dialog. It did not appear in the 20-second probe."
+    },
+    {
+      "name": "ipfs.filebase.io and gateway.pinata.cloud",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Public IPFS gateways used only when the user chooses 'Search through public gateways'. Files are checked against their CID, but the gateways see the IP address."
+    },
+    {
+      "name": "Browser IPFS node (IPFS_0_3)",
+      "trustlessity": {
+        "level": 2
+      },
+      "note": "The index files are fetched by CID and checked by Orivon."
+    }
+  ],
+  "evidence": [
+    "https://github.com/OrivonBrowser/orivon-ports"
+  ]
+}
