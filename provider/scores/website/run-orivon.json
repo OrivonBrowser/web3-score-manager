@@ -1,0 +1,48 @@
+{
+  "subject": "website",
+  "ids": [
+    "cid:bafybeiazfdkw3n7wfpiauk5nvklsmsasiwgz5wschhmpbwlwnbcuw4ti4q"
+  ],
+  "names": [
+    "run.orivon.eth"
+  ],
+  "name": "Orivon Accelerate",
+  "evaluated": "2027-01-02",
+  "trustlessity": {
+    "level": 3,
+    "privacy": false
+  },
+  "summary": "A one-page site for Orivon's accelerator for Pear app builders, with an application form. It is plain HTML, CSS and unminified scripts, so it is its own public source, and it runs no external code. It stops at Level 3 because the form sends the applicant's handle and message to a Google Apps Script endpoint, a centralized server nothing checks, and the site's purpose includes that. It has no separate licence.",
+  "operations": [
+    {
+      "name": "Read the page",
+      "trustlessity": {
+        "level": 4
+      },
+      "note": "Static HTML, CSS, fonts and images served from the build's own files. Nothing is requested when the page opens."
+    },
+    {
+      "name": "Submit the application form",
+      "trustlessity": {
+        "level": 2
+      },
+      "note": "apply.js POSTs the handle, project and message to a Google Apps Script endpoint only when the user presses Apply. The code is readable; the receiving server is not."
+    }
+  ],
+  "connections": [
+    {
+      "name": "script.google.com (application form endpoint)",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Centralized Google server that receives the applicant's handle and message and learns their IP address. Used only on submit."
+    },
+    {
+      "name": "Links to t.me, x.com, discord.gg, github.com and the eth.limo sites",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Plain links the user follows; the page makes no request to them on its own."
+    }
+  ]
+}
