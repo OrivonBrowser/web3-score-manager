@@ -133,6 +133,24 @@ so the consent is willing and aware. It stops at 3 because it relies on YouTube'
     beside each one;
   - a step the user takes outside the site, with a party they chose: Bisq's fiat payment, sent
     from the user's own bank.
+- **When an optional part keeps Level 4.** A Level 1 connection or operation does not hold a site at
+  3 when all four of these are true. They are read in the code that runs, never taken from a comment,
+  a name or the page's own words, and a part the code does not settle counts against the site:
+  - it is off until the user starts it: by a press, or by a yes to a question the page asks. Nothing
+    of it leaves before that, and a no, or no answer, keeps it off. Accepting Orivon's grant dialog
+    only allows a connection; it does not start one;
+  - the page says so where the user starts it: what is reached or sent, and that it is not
+    trustless. Words say it ("a Web2 service, our own server"), and so does the mark Orivon draws
+    for the server, `<orivon-mark of="https://...">`, beside that control. A mark or a line
+    elsewhere on the page is not enough;
+  - the site does all it is opened for without it;
+  - everything else is trustless.
+
+  List the part at its own level, say in its note what starts it and how the page labels it, and
+  judge the site by the rest. It still counts against privacy. Usage statistics are such a part when
+  the page asks first, labels the server and sends nothing before a yes; statistics that are sent
+  until the user turns them off are not, whatever mark stands beside them. A site that labels a part
+  as Web2 states a fact to check like any other, and is not claiming a level.
 - AirGap Vault and Orivon Explore, which make no network request, are Level 4.
 
 ## How Attila applies Level 4 + privacy

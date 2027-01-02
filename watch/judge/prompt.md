@@ -44,7 +44,9 @@ tools and no network access, so do not try to fetch anything.
    message), set `renders` to false. Rules.md does not judge a build nobody can open; the other
    fields then only need to be valid: copy them from the previous evaluation, or, when there is
    none, use Level 1 and a plain summary that says it did not render.
-2. **Is it the same site?** Only when there is an earlier evaluation. Rules.md: "A new build that makes the same connections as the judged
+2. **Is it the same site?** Only when there is an earlier evaluation. When `facts.md` compares the
+   build with itself, the owner asked for a new judgement of it: set `sameAsBefore` to false, go to
+   step 3, and take nothing from the earlier level or its reasons. Otherwise, rules.md: "A new build that makes the same connections as the judged
    one, with no new third-party code, takes the same evaluation." Use `facts.md` first, then open
    the changed files. If it holds, set `sameAsBefore` to true and copy the previous evaluation's
    level, privacy, summary, operations, connections and evidence, correcting only what the new
@@ -53,11 +55,24 @@ tools and no network access, so do not try to fetch anything.
    `blocked` request in `probe.json` is a connection, each script from another origin is
    third-party code, and the source says what the site's actions reach. Level each operation and
    each connection by rules.md section The operation and connection levels.
+   A Level 1 connection or operation keeps the site at 3, unless the rule "When an optional part keeps
+   Level 4" leaves it out: rules.md section How Attila applies Level 4. Apply that rule to each one,
+   from the code that runs: comments, names and the page's own words are the site's claims. Read the
+   line that sets the part's switch when the user has answered nothing (the first value, and what an
+   empty store is read as), then the check between that switch and the line that sends. Leave a part
+   out only when you have read both, and give both in `concerns` as `<part>: starts as <value>
+   (<file>:<line>), sends after <check> (<file>:<line>)`. A page that shows a question or a label can
+   still send without an answer. A part whose two lines you did not read keeps the site at 3, and
+   `concerns` says so. The browser of `probe.json` is not Orivon: it has no `window.orivon` and draws
+   no `<orivon-mark>`, so look in the files for what the page does and labels in Orivon: search for
+   `orivon-mark`, for the server's address and for the words of the button.
 4. **Public source.** Level 3 starts with public source, and you cannot browse. Keep the previous
    evaluation's evidence, when there is one, while it still describes this project. Add an address
    only when the build's own files name it (a link on the page, a `repository` field, the sources of
    a source map). Never invent one. A repository that `repositories.json` says is not public is no
    public source.
+   A page served as written, which is its own public source, cites its own address:
+   `https://<name>.limo/` for a `.eth` name.
 5. **Write like the previous evaluation**, when there is one: plain English; the summary says why the site is at this
    level and not the next one up, in at most 600 characters. Operation and connection names have
    at most 80 characters, notes at most 300.
