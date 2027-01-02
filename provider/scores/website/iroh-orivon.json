@@ -1,0 +1,48 @@
+{
+  "subject": "website",
+  "ids": [
+    "cid:bafybeig4xzdm2cg7rkkze6txqmzj6zzohgyjf5kqqzjdup3zvlrrphaozq"
+  ],
+  "names": [
+    "iroh.orivon.eth"
+  ],
+  "name": "Orivon Accelerate",
+  "evaluated": "2027-01-02",
+  "trustlessity": {
+    "level": 3,
+    "privacy": false
+  },
+  "summary": "A one-page programme site for iroh builders, served as plain HTML, CSS and unminified JS, so the files are their own public source. It loads no external code and makes no request on opening. It stops at 3 because its application form sends the visitor's handle to a Google Apps Script endpoint, a server nothing checks. No licence is named.",
+  "operations": [
+    {
+      "name": "Show the programme page and fonts from its own files",
+      "trustlessity": {
+        "level": 4
+      },
+      "note": "Static HTML, CSS, fonts and images served from the build; no third-party code and no request on load."
+    },
+    {
+      "name": "Send an application form",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "On submit, apply.js POSTs the handle, project and message, plus the page address and time, to a Google Apps Script endpoint. The user starts it, but the receiving server is not checked."
+    }
+  ],
+  "connections": [
+    {
+      "name": "script.google.com (Apps Script form endpoint)",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Used only when the visitor submits the application form; it relies on a centralized party and shows the visitor's IP address to Google."
+    },
+    {
+      "name": "Outbound links (x.com, t.me, discord.gg, github.com, orivonstack.eth.limo)",
+      "trustlessity": {
+        "level": 1
+      },
+      "note": "Plain links the visitor may follow; nothing is requested automatically."
+    }
+  ]
+}
